@@ -1,0 +1,62 @@
+@model ECommerce.Web.Models.CatalogoIndexViewModel
+@{
+    ViewData["Title"] = "Catálogo";
+}
+
+<div class="row">
+    <aside class="col-md-3 mb-4">
+        <form method="get" asp-controller="Catalogo" asp-action="Index" id="filtro-form">
+            <h2 class="h6 text-uppercase text-muted mb-3">Filtros</h2>
+
+            <div class="mb-3">
+                <label for="filtro-busqueda" class="form-label">Buscar</label>
+                <input type="text" class="form-control" id="filtro-busqueda" name="Busqueda"
+                       value="@Model.Filtro.Busqueda" placeholder="Nombre o SKU..." autocomplete="off" />
+            </div>
+
+            <div class="mb-3">
+                <label for="filtro-categoria" class="form-label">Categoría</label>
+                <select class="form-select" id="filtro-categoria" name="CategoriaId">
+                    <option value="">Todas</option>
+                    @foreach (var c in Model.Categorias)
+                    {
+                        <option value="@c.Id" selected="@(Model.Filtro.CategoriaId == c.Id)">@c.Nombre</option>
+                    }
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label for="filtro-marca" class="form-label">Marca</label>
+                <select class="form-select" id="filtro-marca" name="MarcaId">
+                    <option value="">Todas</option>
+                    @foreach (var m in Model.Marcas)
+                    {
+                        <option value="@m.Id" selected="@(Model.Filtro.MarcaId == m.Id)">@m.Nombre</option>
+                    }
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Precio (IVA incluido)</label>
+                <div class="d-flex gap-2">
+                    <input type="number" min="0" step="1000" class="form-control" id="filtro-precio-min"
+                           name="PrecioMin" value="@Model.Filtro.PrecioMin" placeholder="Mín." />
+                    <input type="number" min="0" step="1000" class="form-control" id="filtro-precio-max"
+                           name="PrecioMax" value="@Model.Filtro.PrecioMax" placeholder="Máx." />
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">Filtrar</button>
+        </form>
+    </aside>
+
+    <div class="col-md-9">
+        <div id="catalogo-grid">
+            @await Html.PartialAsync("_CatalogoGrid", new ECommerce.Web.Models.CatalogoGridViewModel { Filtro = Model.Filtro, Resultado = Model.Resultado })
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/catalogo.js" asp-append-version="true"></script>
+}

@@ -27,3 +27,6 @@ appsettings.*.local.json
 ## OS
 Thumbs.db
 .DS_Store
+
+## Historial de conversación con Claude/Jarvis (no debe subirse al repo)
+.claude/HISTORIAL_CONVERSACION.md

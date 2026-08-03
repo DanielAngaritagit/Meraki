@@ -1,0 +1,83 @@
+@model ECommerce.Web.Models.CatalogoGridViewModel
+@using System.Globalization
+@{
+    var copFormat = CultureInfo.GetCultureInfo("es-CO");
+}
+
+@functions {
+    Dictionary<string, string> RouteDataParaPagina(int page)
+    {
+        var dict = new Dictionary<string, string>();
+        if (!string.IsNullOrWhiteSpace(Model.Filtro.Busqueda)) dict["Busqueda"] = Model.Filtro.Busqueda;
+        if (Model.Filtro.CategoriaId.HasValue) dict["CategoriaId"] = Model.Filtro.CategoriaId.Value.ToString();
+        if (Model.Filtro.MarcaId.HasValue) dict["MarcaId"] = Model.Filtro.MarcaId.Value.ToString();
+        if (Model.Filtro.PrecioMin.HasValue) dict["PrecioMin"] = Model.Filtro.PrecioMin.Value.ToString(CultureInfo.InvariantCulture);
+        if (Model.Filtro.PrecioMax.HasValue) dict["PrecioMax"] = Model.Filtro.PrecioMax.Value.ToString(CultureInfo.InvariantCulture);
+        dict["Page"] = page.ToString();
+        return dict;
+    }
+}
+
+@if (Model.Resultado.Items.Count == 0)
+{
+    <div class="alert alert-secondary" role="alert">
+        No se encontraron productos con esos filtros.
+    </div>
+}
+else
+{
+    <p class="text-muted small mb-3">@Model.Resultado.TotalCount producto(s) encontrado(s)</p>
+
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+        @foreach (var p in Model.Resultado.Items)
+        {
+            <div class="col">
+                <div class="card h-100 shadow-sm">
+                    @if (!string.IsNullOrWhiteSpace(p.ImagenUrl))
+                    {
+                        <img src="@p.ImagenUrl" class="card-img-top" alt="@p.Nombre" style="object-fit:cover; height:180px;" />
+                    }
+                    else
+                    {
+                        <div class="bg-light d-flex align-items-center justify-content-center text-muted" style="height:180px;">
+                            Sin imagen
+                        </div>
+                    }
+                    <div class="card-body d-flex flex-column">
+                        <div class="mb-1">
+                            <span class="badge text-bg-light">@p.CategoriaNombre</span>
+                            <span class="badge text-bg-light">@p.MarcaNombre</span>
+                            @if (p.Agotado)
+                            {
+                                <span class="badge text-bg-danger">Agotado</span>
+                            }
+                            else if (p.StockBajoMinimo)
+                            {
+                                <span class="badge text-bg-warning">Pocas unidades</span>
+                            }
+                        </div>
+                        <h3 class="h6 card-title">@p.Nombre</h3>
+                        <p class="fs-5 fw-bold mb-0 mt-auto">$@p.PrecioConIVA.ToString("N0", copFormat)</p>
+                        <p class="text-muted small">IVA incluido</p>
+                        <a asp-controller="Catalogo" asp-action="Detalle" asp-route-id="@p.Id" class="btn btn-outline-primary w-100">Ver detalle</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (Model.Resultado.TotalPages > 1)
+    {
+        <nav aria-label="Paginación de catálogo" class="mt-4">
+            <ul class="pagination justify-content-center" id="catalogo-paginacion">
+                @for (var i = 1; i <= Model.Resultado.TotalPages; i++)
+                {
+                    <li class="page-item @(i == Model.Resultado.Page ? "active" : "")">
+                        <a class="page-link" data-page="@i"
+                           asp-controller="Catalogo" asp-action="Index" asp-all-route-data="RouteDataParaPagina(i)">@i</a>
+                    </li>
+                }
+            </ul>
+        </nav>
+    }
+}

@@ -1,0 +1,69 @@
+@model ECommerce.Application.DTOs.ProductoDetalleDto
+@using System.Globalization
+@{
+    ViewData["Title"] = Model.Nombre;
+    var copFormat = CultureInfo.GetCultureInfo("es-CO");
+}
+
+<nav aria-label="breadcrumb" class="mb-3">
+    <a asp-controller="Catalogo" asp-action="Index">&larr; Volver al catálogo</a>
+</nav>
+
+<div class="row">
+    <div class="col-md-5 mb-4">
+        @if (!string.IsNullOrWhiteSpace(Model.ImagenUrl))
+        {
+            <img src="@Model.ImagenUrl" class="img-fluid rounded" alt="@Model.Nombre" />
+        }
+        else
+        {
+            <div class="bg-light d-flex align-items-center justify-content-center text-muted rounded" style="height:320px;">
+                Sin imagen
+            </div>
+        }
+    </div>
+
+    <div class="col-md-7">
+        <div class="mb-2">
+            <span class="badge text-bg-light">@Model.CategoriaNombre</span>
+            <span class="badge text-bg-light">@Model.MarcaNombre</span>
+            @if (Model.Agotado)
+            {
+                <span class="badge text-bg-danger">Agotado</span>
+            }
+            else if (Model.StockBajoMinimo)
+            {
+                <span class="badge text-bg-warning">Pocas unidades disponibles</span>
+            }
+        </div>
+
+        <h1 class="h3">@Model.Nombre</h1>
+        <p class="text-muted">SKU: @Model.SKU</p>
+        <p>@Model.Descripcion</p>
+
+        <div class="card bg-light border-0 mb-3">
+            <div class="card-body">
+                <h2 class="h6 text-uppercase text-muted">Desglose de precio (Ley 1480)</h2>
+                <div class="d-flex justify-content-between">
+                    <span>Precio base</span>
+                    <span>$@Model.PrecioBase.ToString("N0", copFormat)</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>IVA (@Model.PorcentajeIVA.ToString("0.##")%)</span>
+                    <span>$@Model.ValorIVA.ToString("N0", copFormat)</span>
+                </div>
+                <hr />
+                <div class="d-flex justify-content-between fs-5 fw-bold">
+                    <span>Total a pagar</span>
+                    <span>$@Model.PrecioConIVA.ToString("N0", copFormat)</span>
+                </div>
+                <p class="text-muted small mb-0 mt-2">El costo de envío se calcula por separado en el checkout.</p>
+            </div>
+        </div>
+
+        <button type="button" class="btn btn-primary btn-lg" disabled title="Disponible en la Fase 2 (Carrito de Compras)">
+            Agregar al carrito
+        </button>
+        <p class="text-muted small mt-2">El carrito de compras estará disponible en la siguiente fase del proyecto.</p>
+    </div>
+</div>
