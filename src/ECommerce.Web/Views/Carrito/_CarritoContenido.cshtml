@@ -83,10 +83,9 @@ else
                         <span>Total</span>
                         <span>$@Model.Total.ToString("N0", copFormat)</span>
                     </div>
-                    <button type="button" class="btn btn-primary w-100" disabled title="Disponible en la Fase 3 (Checkout)">
+                    <a asp-controller="Checkout" asp-action="Index" class="btn btn-primary w-100">
                         Continuar al pago
-                    </button>
-                    <p class="text-muted small mt-2 mb-0">El checkout estará disponible en la siguiente fase del proyecto.</p>
+                    </a>
                 </div>
             </div>
         </div>

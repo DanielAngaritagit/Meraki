@@ -1,0 +1,15 @@
+@model ECommerce.Domain.Enums.EstadoPedido
+@{
+    var (texto, clase) = Model switch
+    {
+        ECommerce.Domain.Enums.EstadoPedido.Creado => ("Creado", "text-bg-secondary"),
+        ECommerce.Domain.Enums.EstadoPedido.PendientePago => ("Pendiente de pago", "text-bg-warning"),
+        ECommerce.Domain.Enums.EstadoPedido.Pagado => ("Pagado", "text-bg-info"),
+        ECommerce.Domain.Enums.EstadoPedido.Enviado => ("Enviado", "text-bg-primary"),
+        ECommerce.Domain.Enums.EstadoPedido.Entregado => ("Entregado", "text-bg-success"),
+        ECommerce.Domain.Enums.EstadoPedido.Cancelado => ("Cancelado", "text-bg-danger"),
+        ECommerce.Domain.Enums.EstadoPedido.Reembolsado => ("Reembolsado", "text-bg-dark"),
+        _ => (Model.ToString(), "text-bg-secondary")
+    };
+}
+<span class="badge @clase">@texto</span>

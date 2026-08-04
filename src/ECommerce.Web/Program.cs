@@ -3,6 +3,7 @@ using ECommerce.Application.Services;
 using ECommerce.Domain.Entities;
 using ECommerce.Infrastructure.Data;
 using ECommerce.Infrastructure.Repositories;
+using ECommerce.Web.BackgroundServices;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,6 +38,9 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IProductoService, ProductoService>();
 builder.Services.AddScoped<ICarritoService, CarritoService>();
 builder.Services.AddScoped<IAdminCatalogoService, AdminCatalogoService>();
+builder.Services.AddScoped<IInventarioService, InventarioService>();
+builder.Services.AddScoped<IPedidoService, PedidoService>();
+builder.Services.AddHostedService<ReservaInventarioExpiracionService>();
 
 // Los fetch() de carrito.js mandan el token en este header (no hay <form> de por medio en esas
 // llamadas), en vez del campo oculto que usa el binding por defecto.

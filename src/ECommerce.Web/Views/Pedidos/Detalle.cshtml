@@ -1,0 +1,85 @@
+@model ECommerce.Application.DTOs.PedidoDetalleDto
+@using System.Globalization
+@{
+    ViewData["Title"] = $"Pedido {Model.NumeroPedido}";
+    var copFormat = CultureInfo.GetCultureInfo("es-CO");
+}
+
+<nav class="mb-3"><a asp-controller="Pedidos" asp-action="Index">&larr; Volver a mis pedidos</a></nav>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h4 mb-0">Pedido @Model.NumeroPedido</h1>
+    @await Html.PartialAsync("_BadgeEstadoPedido", Model.Estado)
+</div>
+
+<div class="row">
+    <div class="col-lg-7">
+        <h2 class="h6 text-uppercase text-muted">Productos</h2>
+        <div class="table-responsive mb-4">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th class="text-end">Cantidad</th>
+                        <th class="text-end">Precio unitario</th>
+                        <th class="text-end">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var linea in Model.Lineas)
+                    {
+                        <tr>
+                            <td>@linea.NombreProducto</td>
+                            <td class="text-end">@linea.Cantidad</td>
+                            <td class="text-end">$@linea.PrecioUnitario.ToString("N0", copFormat)</td>
+                            <td class="text-end">$@linea.Subtotal.ToString("N0", copFormat)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <h2 class="h6 text-uppercase text-muted">Dirección de envío</h2>
+        <p>
+            <strong>@Model.DireccionEnvio.NombreDestinatario</strong> — @Model.DireccionEnvio.Telefono<br />
+            @Model.DireccionEnvio.Direccion, @Model.DireccionEnvio.Ciudad, @Model.DireccionEnvio.Departamento
+        </p>
+
+        <h2 class="h6 text-uppercase text-muted">Historial</h2>
+        <ul class="list-group mb-4">
+            @foreach (var h in Model.Historial)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>@h.EstadoAnterior → @h.EstadoNuevo @(string.IsNullOrWhiteSpace(h.Observacion) ? "" : $"— {h.Observacion}")</span>
+                    <span class="text-muted small">@h.Fecha.ToLocalTime().ToString("d MMM yyyy, HH:mm", copFormat)</span>
+                </li>
+            }
+        </ul>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card bg-light border-0">
+            <div class="card-body">
+                <h2 class="h6 text-uppercase text-muted">Resumen</h2>
+                <div class="d-flex justify-content-between">
+                    <span>Subtotal</span>
+                    <span>$@Model.Subtotal.ToString("N0", copFormat)</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>IVA</span>
+                    <span>$@Model.IVA.ToString("N0", copFormat)</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>Envío</span>
+                    <span>$@Model.CostoEnvio.ToString("N0", copFormat)</span>
+                </div>
+                <hr />
+                <div class="d-flex justify-content-between fs-5 fw-bold">
+                    <span>Total</span>
+                    <span>$@Model.Total.ToString("N0", copFormat)</span>
+                </div>
+                <p class="text-muted small mt-2 mb-0">Medio de pago: @Model.MedioPago</p>
+            </div>
+        </div>
+    </div>
+</div>

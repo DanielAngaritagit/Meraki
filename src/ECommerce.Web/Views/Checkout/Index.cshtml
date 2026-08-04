@@ -1,0 +1,159 @@
+@model ECommerce.Application.DTOs.CheckoutViewDto
+@using System.Globalization
+@{
+    ViewData["Title"] = "Finalizar compra";
+    var copFormat = CultureInfo.GetCultureInfo("es-CO");
+}
+
+<h1 class="h4 mb-4">Finalizar compra</h1>
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorReserva))
+{
+    <div class="alert alert-warning">@Model.ErrorReserva</div>
+}
+else
+{
+    <div class="alert alert-info">
+        Tus productos están reservados por @Model.MinutosReserva minutos mientras completas la compra.
+    </div>
+}
+
+@if (TempData["ErrorDireccion"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorDireccion"]</div>
+}
+@if (TempData["ErrorConfirmar"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorConfirmar"]</div>
+}
+
+<div class="row">
+    <div class="col-lg-7">
+        <h2 class="h6 text-uppercase text-muted">Resumen del pedido</h2>
+        <div class="table-responsive mb-4">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th class="text-end">Cantidad</th>
+                        <th class="text-end">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Carrito.Items)
+                    {
+                        <tr>
+                            <td>@item.Nombre</td>
+                            <td class="text-end">@item.Cantidad</td>
+                            <td class="text-end">$@item.Subtotal.ToString("N0", copFormat)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <h2 class="h6 text-uppercase text-muted">Dirección de envío</h2>
+
+        <form asp-controller="Checkout" asp-action="Confirmar" method="post" id="form-confirmar">
+            @if (Model.Direcciones.Count == 0)
+            {
+                <p class="text-muted">Todavía no tienes direcciones guardadas — agrega una abajo.</p>
+            }
+            else
+            {
+                <div class="mb-3">
+                    @foreach (var direccion in Model.Direcciones)
+                    {
+                        <div class="form-check border rounded p-3 mb-2">
+                            <input class="form-check-input" type="radio" name="DireccionEnvioId" id="dir-@direccion.Id"
+                                   value="@direccion.Id" checked="@(direccion == Model.Direcciones.First())" />
+                            <label class="form-check-label" for="dir-@direccion.Id">
+                                <strong>@direccion.NombreDestinatario</strong> — @direccion.Telefono<br />
+                                @direccion.Direccion, @direccion.Ciudad, @direccion.Departamento
+                                @if (!string.IsNullOrWhiteSpace(direccion.PuntoReferencia))
+                                {
+                                    <text> (@direccion.PuntoReferencia)</text>
+                                }
+                            </label>
+                        </div>
+                    }
+                </div>
+            }
+
+            <div class="mb-4">
+                <label class="form-label" for="medio-pago">Medio de pago</label>
+                <select class="form-select" id="medio-pago" name="MedioPago" style="max-width:320px;">
+                    <option value="Tarjeta de crédito (simulado)">Tarjeta de crédito (simulado)</option>
+                    <option value="PSE (simulado)">PSE (simulado)</option>
+                </select>
+                <p class="text-muted small mt-1">Pago simulado — no se procesa ningún cobro real.</p>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg" @(Model.Direcciones.Count == 0 || !string.IsNullOrWhiteSpace(Model.ErrorReserva) ? "disabled" : "")>
+                Confirmar y pagar
+            </button>
+        </form>
+
+        <details class="mt-4">
+            <summary class="text-primary" style="cursor:pointer;">+ Agregar nueva dirección</summary>
+            <form asp-controller="Checkout" asp-action="AgregarDireccion" method="post" class="row g-3 mt-2">
+                <div class="col-md-6">
+                    <label class="form-label">Nombre del destinatario</label>
+                    <input type="text" name="NombreDestinatario" class="form-control" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Teléfono</label>
+                    <input type="text" name="Telefono" class="form-control" required />
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Dirección</label>
+                    <input type="text" name="Direccion" class="form-control" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Ciudad</label>
+                    <input type="text" name="Ciudad" class="form-control" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Departamento</label>
+                    <input type="text" name="Departamento" class="form-control" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Código postal (opcional)</label>
+                    <input type="text" name="CodigoPostal" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Punto de referencia (opcional)</label>
+                    <input type="text" name="PuntoReferencia" class="form-control" />
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-outline-primary">Guardar dirección</button>
+                </div>
+            </form>
+        </details>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card bg-light border-0">
+            <div class="card-body">
+                <h2 class="h6 text-uppercase text-muted">Total a pagar</h2>
+                <div class="d-flex justify-content-between">
+                    <span>Subtotal</span>
+                    <span>$@Model.Carrito.Subtotal.ToString("N0", copFormat)</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>IVA</span>
+                    <span>$@Model.Carrito.IVA.ToString("N0", copFormat)</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>Envío</span>
+                    <span>$@Model.CostoEnvio.ToString("N0", copFormat)</span>
+                </div>
+                <hr />
+                <div class="d-flex justify-content-between fs-5 fw-bold">
+                    <span>Total</span>
+                    <span>$@Model.TotalConEnvio.ToString("N0", copFormat)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

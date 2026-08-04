@@ -1,0 +1,47 @@
+@model IReadOnlyList<ECommerce.Application.DTOs.PedidoResumenDto>
+@using System.Globalization
+@{
+    ViewData["Title"] = "Admin · Pedidos";
+    var copFormat = CultureInfo.GetCultureInfo("es-CO");
+}
+
+@await Html.PartialAsync("_AdminSubNav", "Pedidos")
+
+<h1 class="h4 mb-4">Pedidos</h1>
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Todavía no hay pedidos.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle table-striped">
+            <thead>
+                <tr>
+                    <th>N° Pedido</th>
+                    <th>Cliente</th>
+                    <th>Fecha</th>
+                    <th class="text-end">Total</th>
+                    <th>Estado</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td>@p.NumeroPedido</td>
+                        <td>@p.UsuarioEmail</td>
+                        <td>@p.FechaCreacion.ToLocalTime().ToString("d MMM yyyy, HH:mm", copFormat)</td>
+                        <td class="text-end">$@p.Total.ToString("N0", copFormat)</td>
+                        <td>@await Html.PartialAsync("_BadgeEstadoPedido", p.Estado)</td>
+                        <td class="text-end">
+                            <a asp-controller="AdminPedidos" asp-action="Detalle" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">Ver / gestionar</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

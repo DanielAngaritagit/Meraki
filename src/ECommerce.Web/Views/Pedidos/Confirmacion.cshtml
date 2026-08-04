@@ -1,0 +1,18 @@
+@model ECommerce.Application.DTOs.PedidoDetalleDto
+@using System.Globalization
+@{
+    ViewData["Title"] = "¡Compra confirmada!";
+    var copFormat = CultureInfo.GetCultureInfo("es-CO");
+}
+
+<div class="text-center py-5">
+    <div class="display-6 mb-3">✅</div>
+    <h1 class="h3 mb-3">¡Gracias por tu compra!</h1>
+    <p class="text-muted">Tu pedido <strong>@Model.NumeroPedido</strong> fue confirmado.</p>
+    <p class="fs-5 fw-bold">Total pagado: $@Model.Total.ToString("N0", copFormat)</p>
+
+    <div class="d-flex justify-content-center gap-2 mt-4">
+        <a asp-controller="Pedidos" asp-action="Detalle" asp-route-id="@Model.Id" class="btn btn-outline-primary">Ver detalle del pedido</a>
+        <a asp-controller="Catalogo" asp-action="Index" class="btn btn-primary">Seguir comprando</a>
+    </div>
+</div>

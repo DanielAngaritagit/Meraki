@@ -1,0 +1,324 @@
+using ECommerce.Application.DTOs;
+using ECommerce.Application.Interfaces;
+using ECommerce.Domain.Entities;
+using ECommerce.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+
+namespace ECommerce.Application.Services;
+
+public class PedidoService : IPedidoService
+{
+    private const int MinutosReserva = 15;
+    private const decimal CostoEnvioPorDefecto = 12000m;
+
+    private static readonly Dictionary<EstadoPedido, EstadoPedido[]> TransicionesPermitidas = new()
+    {
+        [EstadoPedido.Creado] = [EstadoPedido.PendientePago, EstadoPedido.Cancelado],
+        [EstadoPedido.PendientePago] = [EstadoPedido.Pagado, EstadoPedido.Cancelado],
+        [EstadoPedido.Pagado] = [EstadoPedido.Enviado, EstadoPedido.Cancelado],
+        [EstadoPedido.Enviado] = [EstadoPedido.Entregado],
+        [EstadoPedido.Entregado] = [],
+        [EstadoPedido.Cancelado] = [],
+        [EstadoPedido.Reembolsado] = []
+    };
+
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICarritoService _carritoService;
+    private readonly IInventarioService _inventarioService;
+    private readonly IConfiguration _configuration;
+
+    public PedidoService(IUnitOfWork unitOfWork, ICarritoService carritoService, IInventarioService inventarioService, IConfiguration configuration)
+    {
+        _unitOfWork = unitOfWork;
+        _carritoService = carritoService;
+        _inventarioService = inventarioService;
+        _configuration = configuration;
+    }
+
+    public async Task<CheckoutViewDto?> ObtenerCheckoutAsync(string usuarioId, CancellationToken ct = default)
+    {
+        var carrito = await _carritoService.ObtenerParaUsuarioAsync(usuarioId, ct);
+        if (carrito.Items.Count == 0) return null;
+
+        var itemsReserva = carrito.Items
+            .Select(i => new ItemReservaDto { ProductoId = i.ProductoId, Cantidad = i.Cantidad })
+            .ToList();
+        var resultadoReserva = await _inventarioService.ReservarParaCheckoutAsync(usuarioId, itemsReserva, MinutosReserva, ct);
+
+        var direcciones = await _unitOfWork.DireccionesEnvio.Query()
+            .Where(d => d.UsuarioId == usuarioId)
+            .OrderByDescending(d => d.EsPredeterminada)
+            .Select(d => new DireccionEnvioDto
+            {
+                Id = d.Id,
+                NombreDestinatario = d.NombreDestinatario,
+                Telefono = d.Telefono,
+                Direccion = d.Direccion,
+                Ciudad = d.Ciudad,
+                Departamento = d.Departamento,
+                CodigoPostal = d.CodigoPostal,
+                PuntoReferencia = d.PuntoReferencia,
+                EsPredeterminada = d.EsPredeterminada
+            })
+            .ToListAsync(ct);
+
+        var costoEnvio = ObtenerCostoEnvio();
+
+        return new CheckoutViewDto
+        {
+            Carrito = carrito,
+            Direcciones = direcciones,
+            CostoEnvio = costoEnvio,
+            TotalConEnvio = carrito.Total + costoEnvio,
+            MinutosReserva = MinutosReserva,
+            ErrorReserva = resultadoReserva.Exitoso ? null : resultadoReserva.MensajeError
+        };
+    }
+
+    public async Task<ResultadoOperacion> AgregarDireccionAsync(string usuarioId, DireccionEnvioFormDto dto, CancellationToken ct = default)
+    {
+        var esLaPrimera = !await _unitOfWork.DireccionesEnvio.Query().AnyAsync(d => d.UsuarioId == usuarioId, ct);
+
+        var direccion = new DireccionEnvio
+        {
+            UsuarioId = usuarioId,
+            NombreDestinatario = dto.NombreDestinatario,
+            Telefono = dto.Telefono,
+            Direccion = dto.Direccion,
+            Ciudad = dto.Ciudad,
+            Departamento = dto.Departamento,
+            CodigoPostal = dto.CodigoPostal,
+            PuntoReferencia = dto.PuntoReferencia,
+            EsPredeterminada = esLaPrimera
+        };
+
+        await _unitOfWork.DireccionesEnvio.AddAsync(direccion, ct);
+        await _unitOfWork.SaveChangesAsync(ct);
+        return ResultadoOperacion.Exito(direccion.Id);
+    }
+
+    public async Task<ResultadoOperacion> ConfirmarCompraAsync(string usuarioId, ConfirmarCheckoutRequest request, CancellationToken ct = default)
+    {
+        var carrito = await _carritoService.ObtenerParaUsuarioAsync(usuarioId, ct);
+        if (carrito.Items.Count == 0) return ResultadoOperacion.Fallo("Tu carrito está vacío.");
+
+        var direccion = await _unitOfWork.DireccionesEnvio.Query()
+            .FirstOrDefaultAsync(d => d.Id == request.DireccionEnvioId && d.UsuarioId == usuarioId, ct);
+        if (direccion is null) return ResultadoOperacion.Fallo("Selecciona una dirección de envío válida.");
+
+        var productoIds = carrito.Items.Select(i => i.ProductoId).ToList();
+        var productos = await _unitOfWork.Productos.Query()
+            .Where(p => productoIds.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id, ct);
+
+        // Revalidación final de stock — defensa en profundidad, la reserva ya debería cubrir esto.
+        foreach (var item in carrito.Items)
+        {
+            if (!productos.TryGetValue(item.ProductoId, out var producto) || producto.StockDisponible < item.Cantidad)
+                return ResultadoOperacion.Fallo($"\"{item.Nombre}\" ya no tiene stock suficiente. Vuelve al carrito para ajustarlo.");
+        }
+
+        var costoEnvio = ObtenerCostoEnvio();
+
+        var pedido = new Pedido
+        {
+            NumeroPedido = GenerarNumeroPedido(),
+            UsuarioId = usuarioId,
+            Estado = EstadoPedido.Creado,
+            DireccionEnvioId = direccion.Id,
+            MedioPago = request.MedioPago,
+            FechaCreacion = DateTime.UtcNow,
+            FechaActualizacion = DateTime.UtcNow
+        };
+
+        decimal subtotal = 0, iva = 0;
+        foreach (var item in carrito.Items)
+        {
+            var producto = productos[item.ProductoId];
+            var ivaUnitario = Math.Round(producto.PrecioBase * producto.PorcentajeIVA / 100m, 0);
+            var subtotalLinea = producto.PrecioBase * item.Cantidad;
+
+            pedido.Detalles.Add(new PedidoDetalle
+            {
+                ProductoId = producto.Id,
+                NombreProducto = producto.Nombre,
+                Cantidad = item.Cantidad,
+                PrecioUnitario = producto.PrecioBase,
+                PorcentajeIVA = producto.PorcentajeIVA,
+                Subtotal = subtotalLinea
+            });
+
+            subtotal += subtotalLinea;
+            iva += ivaUnitario * item.Cantidad;
+
+            producto.StockDisponible -= item.Cantidad;
+            producto.StockReservado = Math.Max(0, producto.StockReservado - item.Cantidad);
+            _unitOfWork.Productos.Update(producto);
+        }
+
+        pedido.Subtotal = subtotal;
+        pedido.IVA = iva;
+        pedido.CostoEnvio = costoEnvio;
+        pedido.Total = subtotal + iva + costoEnvio;
+
+        // El pago simulado siempre aprueba: se registran las dos transiciones en el mismo request,
+        // para que el historial quede consistente con pedidos que en el futuro sí usen una pasarela
+        // asíncrona real (que sí tardaría entre Creado y Pagado).
+        AplicarTransicionEnMemoria(pedido, EstadoPedido.PendientePago, "Pago iniciado (simulado).");
+        AplicarTransicionEnMemoria(pedido, EstadoPedido.Pagado, "Pago simulado aprobado.");
+
+        await _unitOfWork.Pedidos.AddAsync(pedido, ct);
+
+        var reservas = await _unitOfWork.ReservasInventario.Query().Where(r => r.SesionId == usuarioId).ToListAsync(ct);
+        foreach (var reserva in reservas) _unitOfWork.ReservasInventario.Remove(reserva);
+
+        var itemsCarrito = await _unitOfWork.CarritoItems.Query().Where(c => c.UsuarioId == usuarioId).ToListAsync(ct);
+        foreach (var item in itemsCarrito) _unitOfWork.CarritoItems.Remove(item);
+
+        await _unitOfWork.SaveChangesAsync(ct);
+        return ResultadoOperacion.Exito(pedido.Id);
+    }
+
+    public async Task<IReadOnlyList<PedidoResumenDto>> ObtenerPedidosDeUsuarioAsync(string usuarioId, CancellationToken ct = default)
+    {
+        return await _unitOfWork.Pedidos.Query()
+            .Where(p => p.UsuarioId == usuarioId)
+            .OrderByDescending(p => p.FechaCreacion)
+            .Select(p => new PedidoResumenDto
+            {
+                Id = p.Id,
+                NumeroPedido = p.NumeroPedido,
+                FechaCreacion = p.FechaCreacion,
+                Estado = p.Estado,
+                Total = p.Total,
+                CantidadItems = p.Detalles.Sum(d => d.Cantidad)
+            })
+            .ToListAsync(ct);
+    }
+
+    public async Task<PedidoDetalleDto?> ObtenerDetalleAsync(int pedidoId, string usuarioId, bool esAdmin, CancellationToken ct = default)
+    {
+        var query = _unitOfWork.Pedidos.Query().Where(p => p.Id == pedidoId);
+        if (!esAdmin) query = query.Where(p => p.UsuarioId == usuarioId);
+
+        var pedido = await query
+            .Select(p => new PedidoDetalleDto
+            {
+                Id = p.Id,
+                NumeroPedido = p.NumeroPedido,
+                Estado = p.Estado,
+                FechaCreacion = p.FechaCreacion,
+                Subtotal = p.Subtotal,
+                IVA = p.IVA,
+                CostoEnvio = p.CostoEnvio,
+                Total = p.Total,
+                MedioPago = p.MedioPago,
+                ReferenciaPago = p.ReferenciaPago,
+                UsuarioEmail = esAdmin ? p.Usuario.Email : null,
+                DireccionEnvio = new DireccionEnvioDto
+                {
+                    Id = p.DireccionEnvio.Id,
+                    NombreDestinatario = p.DireccionEnvio.NombreDestinatario,
+                    Telefono = p.DireccionEnvio.Telefono,
+                    Direccion = p.DireccionEnvio.Direccion,
+                    Ciudad = p.DireccionEnvio.Ciudad,
+                    Departamento = p.DireccionEnvio.Departamento,
+                    CodigoPostal = p.DireccionEnvio.CodigoPostal,
+                    PuntoReferencia = p.DireccionEnvio.PuntoReferencia
+                },
+                Lineas = p.Detalles.Select(d => new PedidoLineaDto
+                {
+                    NombreProducto = d.NombreProducto,
+                    Cantidad = d.Cantidad,
+                    PrecioUnitario = d.PrecioUnitario,
+                    PorcentajeIVA = d.PorcentajeIVA,
+                    Subtotal = d.Subtotal
+                }).ToList(),
+                Historial = p.Historial
+                    .OrderBy(h => h.Fecha)
+                    .Select(h => new PedidoHistorialDto
+                    {
+                        EstadoAnterior = h.EstadoAnterior,
+                        EstadoNuevo = h.EstadoNuevo,
+                        Fecha = h.Fecha,
+                        Observacion = h.Observacion
+                    }).ToList()
+            })
+            .FirstOrDefaultAsync(ct);
+
+        if (pedido is null) return null;
+
+        pedido.TransicionesPermitidas = TransicionesPermitidas.TryGetValue(pedido.Estado, out var permitidas)
+            ? permitidas
+            : [];
+
+        return pedido;
+    }
+
+    public async Task<IReadOnlyList<PedidoResumenDto>> ListarTodosAsync(CancellationToken ct = default)
+    {
+        return await _unitOfWork.Pedidos.Query()
+            .OrderByDescending(p => p.FechaCreacion)
+            .Select(p => new PedidoResumenDto
+            {
+                Id = p.Id,
+                NumeroPedido = p.NumeroPedido,
+                FechaCreacion = p.FechaCreacion,
+                Estado = p.Estado,
+                Total = p.Total,
+                CantidadItems = p.Detalles.Sum(d => d.Cantidad),
+                UsuarioEmail = p.Usuario.Email
+            })
+            .ToListAsync(ct);
+    }
+
+    public async Task<ResultadoOperacion> CambiarEstadoAsync(CambiarEstadoRequest request, CancellationToken ct = default)
+    {
+        var pedido = await _unitOfWork.Pedidos.GetByIdAsync(request.PedidoId, ct);
+        if (pedido is null) return ResultadoOperacion.Fallo("El pedido no existe.");
+
+        if (!EsTransicionValida(pedido.Estado, request.NuevoEstado))
+            return ResultadoOperacion.Fallo($"No se puede pasar de \"{pedido.Estado}\" a \"{request.NuevoEstado}\".");
+
+        var anterior = pedido.Estado;
+        pedido.Estado = request.NuevoEstado;
+        pedido.FechaActualizacion = DateTime.UtcNow;
+        _unitOfWork.Pedidos.Update(pedido);
+
+        await _unitOfWork.PedidoEstadoHistorial.AddAsync(new PedidoEstadoHistorial
+        {
+            PedidoId = pedido.Id,
+            EstadoAnterior = anterior,
+            EstadoNuevo = request.NuevoEstado,
+            Fecha = DateTime.UtcNow,
+            Observacion = request.Observacion
+        }, ct);
+
+        await _unitOfWork.SaveChangesAsync(ct);
+        return ResultadoOperacion.Exito(pedido.Id);
+    }
+
+    private static bool EsTransicionValida(EstadoPedido actual, EstadoPedido nuevo) =>
+        TransicionesPermitidas.TryGetValue(actual, out var permitidas) && permitidas.Contains(nuevo);
+
+    private static void AplicarTransicionEnMemoria(Pedido pedido, EstadoPedido nuevoEstado, string observacion)
+    {
+        var anterior = pedido.Estado;
+        pedido.Estado = nuevoEstado;
+        pedido.FechaActualizacion = DateTime.UtcNow;
+        pedido.Historial.Add(new PedidoEstadoHistorial
+        {
+            EstadoAnterior = anterior,
+            EstadoNuevo = nuevoEstado,
+            Fecha = DateTime.UtcNow,
+            Observacion = observacion
+        });
+    }
+
+    private static string GenerarNumeroPedido() =>
+        $"PED-{DateTime.UtcNow:yyyyMMddHHmmss}-{Random.Shared.Next(1000, 9999)}";
+
+    private decimal ObtenerCostoEnvio() =>
+        _configuration.GetValue<decimal?>("Envio:CostoFijo") ?? CostoEnvioPorDefecto;
+}

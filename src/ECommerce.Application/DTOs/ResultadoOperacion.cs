@@ -1,4 +1,4 @@
-namespace ECommerce.Application.DTOs.Admin;
+namespace ECommerce.Application.DTOs;
 
 public class ResultadoOperacion
 {
