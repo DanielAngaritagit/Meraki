@@ -61,9 +61,23 @@
             </div>
         </div>
 
-        <button type="button" class="btn btn-primary btn-lg" disabled title="Disponible en la Fase 2 (Carrito de Compras)">
-            Agregar al carrito
-        </button>
-        <p class="text-muted small mt-2">El carrito de compras estará disponible en la siguiente fase del proyecto.</p>
+        @if (Model.Agotado)
+        {
+            <button type="button" class="btn btn-primary btn-lg" disabled>Agotado</button>
+        }
+        else
+        {
+            <div class="d-flex align-items-center gap-2">
+                <div class="input-group" style="width:140px;">
+                    <button type="button" class="btn btn-outline-secondary btn-detalle-restar">−</button>
+                    <input type="number" id="detalle-cantidad" class="form-control text-center" value="1" min="1" max="@Model.StockDisponible" />
+                    <button type="button" class="btn btn-outline-secondary btn-detalle-sumar">+</button>
+                </div>
+                <button type="button" class="btn btn-primary btn-lg flex-grow-1 btn-agregar-carrito"
+                        data-producto-id="@Model.Id" data-cantidad-input="#detalle-cantidad">
+                    Agregar al carrito
+                </button>
+            </div>
+        }
     </div>
 </div>

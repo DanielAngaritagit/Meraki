@@ -1,0 +1,94 @@
+@model ECommerce.Application.DTOs.CarritoResumenDto
+@using System.Globalization
+@{
+    var copFormat = CultureInfo.GetCultureInfo("es-CO");
+}
+
+@if (Model.Items.Count == 0)
+{
+    <div class="alert alert-secondary">
+        Tu carrito está vacío. <a asp-controller="Catalogo" asp-action="Index">Ir al catálogo</a>.
+    </div>
+}
+else
+{
+    @if (Model.Items.Any(i => i.CantidadAjustadaPorStock))
+    {
+        <div class="alert alert-warning">
+            Ajustamos la cantidad de algunos productos porque superaba el stock disponible.
+        </div>
+    }
+
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th class="text-end">Precio unitario</th>
+                    <th style="width:160px;">Cantidad</th>
+                    <th class="text-end">Subtotal</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr data-producto-id="@item.ProductoId">
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                @if (!string.IsNullOrWhiteSpace(item.ImagenUrl))
+                                {
+                                    <img src="@item.ImagenUrl" alt="@item.Nombre" style="width:48px;height:48px;object-fit:cover;" class="rounded" />
+                                }
+                                <span>@item.Nombre</span>
+                            </div>
+                        </td>
+                        <td class="text-end">$@item.PrecioUnitarioConIVA.ToString("N0", copFormat)</td>
+                        <td>
+                            <div class="input-group input-group-sm">
+                                <button type="button" class="btn btn-outline-secondary btn-carrito-restar" data-producto-id="@item.ProductoId">−</button>
+                                <input type="number" class="form-control text-center input-carrito-cantidad"
+                                       data-producto-id="@item.ProductoId"
+                                       value="@item.Cantidad" min="1" max="@item.StockDisponible" />
+                                <button type="button" class="btn btn-outline-secondary btn-carrito-sumar" data-producto-id="@item.ProductoId">+</button>
+                            </div>
+                        </td>
+                        <td class="text-end fw-semibold">$@item.Subtotal.ToString("N0", copFormat)</td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-link text-danger btn-carrito-eliminar" data-producto-id="@item.ProductoId">
+                                Eliminar
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="row justify-content-end">
+        <div class="col-md-5 col-lg-4">
+            <div class="card bg-light border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <span>Subtotal</span>
+                        <span>$@Model.Subtotal.ToString("N0", copFormat)</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>IVA</span>
+                        <span>$@Model.IVA.ToString("N0", copFormat)</span>
+                    </div>
+                    <p class="text-muted small mb-2">El costo de envío se calcula en el checkout.</p>
+                    <hr />
+                    <div class="d-flex justify-content-between fs-5 fw-bold mb-3">
+                        <span>Total</span>
+                        <span>$@Model.Total.ToString("N0", copFormat)</span>
+                    </div>
+                    <button type="button" class="btn btn-primary w-100" disabled title="Disponible en la Fase 3 (Checkout)">
+                        Continuar al pago
+                    </button>
+                    <p class="text-muted small mt-2 mb-0">El checkout estará disponible en la siguiente fase del proyecto.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+}

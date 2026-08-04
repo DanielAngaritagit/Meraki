@@ -1,0 +1,11 @@
+@{
+    ViewData["Title"] = "Mi carrito";
+}
+
+<h1 class="h3 mb-4">Mi carrito</h1>
+
+<div id="carrito-contenido">
+    <p class="text-muted">Cargando tu carrito...</p>
+</div>
+@* carrito.js se carga globalmente desde _Layout.cshtml (necesita correr en toda la app para el
+   contador del navbar y la sincronización al iniciar sesión), no solo en esta vista. *@

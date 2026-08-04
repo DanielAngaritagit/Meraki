@@ -59,7 +59,12 @@ else
                         <h3 class="h6 card-title">@p.Nombre</h3>
                         <p class="fs-5 fw-bold mb-0 mt-auto">$@p.PrecioConIVA.ToString("N0", copFormat)</p>
                         <p class="text-muted small">IVA incluido</p>
-                        <a asp-controller="Catalogo" asp-action="Detalle" asp-route-id="@p.Id" class="btn btn-outline-primary w-100">Ver detalle</a>
+                        <div class="d-grid gap-2">
+                            <button type="button" class="btn btn-primary btn-agregar-carrito" data-producto-id="@p.Id" data-cantidad="1" @(p.Agotado ? "disabled" : "")>
+                                Agregar al carrito
+                            </button>
+                            <a asp-controller="Catalogo" asp-action="Detalle" asp-route-id="@p.Id" class="btn btn-outline-primary">Ver detalle</a>
+                        </div>
                     </div>
                 </div>
             </div>
