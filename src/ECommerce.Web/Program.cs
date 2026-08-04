@@ -36,6 +36,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IProductoService, ProductoService>();
 builder.Services.AddScoped<ICarritoService, CarritoService>();
+builder.Services.AddScoped<IAdminCatalogoService, AdminCatalogoService>();
 
 // Los fetch() de carrito.js mandan el token en este header (no hay <form> de por medio en esas
 // llamadas), en vez del campo oculto que usa el binding por defecto.
@@ -49,6 +50,10 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     await db.Database.MigrateAsync();
     await DataSeeder.SeedAsync(db);
+
+    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+    await DataSeeder.SeedRolesYAdminAsync(roleManager, userManager);
 }
 
 // Configure the HTTP request pipeline.

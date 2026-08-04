@@ -1,4 +1,5 @@
 using ECommerce.Domain.Entities;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace ECommerce.Infrastructure.Data;
@@ -6,6 +7,37 @@ namespace ECommerce.Infrastructure.Data;
 /// <summary>Seed mínimo para verificar el modelo en Fase 0. El catálogo real se construye en Fase 1.</summary>
 public static class DataSeeder
 {
+    public const string AdminEmail = "admin@ecommerce.local";
+    public const string AdminPasswordPorDefecto = "Admin123!";
+
+    /// <summary>
+    /// Crea el rol Admin y una cuenta admin de desarrollo si todavía no existen. Es una cuenta de
+    /// arranque, no una credencial de infraestructura — se documenta en el README para cambiarla
+    /// antes de cualquier despliegue real.
+    /// </summary>
+    public static async Task SeedRolesYAdminAsync(RoleManager<IdentityRole> roleManager, UserManager<ApplicationUser> userManager)
+    {
+        if (!await roleManager.RoleExistsAsync("Admin"))
+            await roleManager.CreateAsync(new IdentityRole("Admin"));
+
+        var admin = await userManager.FindByEmailAsync(AdminEmail);
+        if (admin is null)
+        {
+            admin = new ApplicationUser
+            {
+                UserName = AdminEmail,
+                Email = AdminEmail,
+                EmailConfirmed = true,
+                Nombres = "Administrador",
+                Apellidos = "Del Sitio"
+            };
+            await userManager.CreateAsync(admin, AdminPasswordPorDefecto);
+        }
+
+        if (!await userManager.IsInRoleAsync(admin, "Admin"))
+            await userManager.AddToRoleAsync(admin, "Admin");
+    }
+
     public static async Task SeedAsync(ApplicationDbContext context)
     {
         if (await context.Categorias.AnyAsync()) return;

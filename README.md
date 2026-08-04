@@ -41,6 +41,15 @@ dotnet run --project src/ECommerce.Web
 
 Al iniciar, la app aplica migraciones pendientes automáticamente (`Database.MigrateAsync`) y carga un seed data mínimo de catálogo si la base está vacía.
 
+## Cuenta admin por defecto
+
+El seed crea el rol `Admin` y una cuenta de desarrollo si no existen:
+
+- Email: `admin@ecommerce.local`
+- Password: `Admin123!`
+
+⚠️ **Es una cuenta de arranque para desarrollo, no una credencial de infraestructura.** Cámbiala (o elimina la cuenta y crea una nueva) antes de cualquier despliegue real. El panel de administración está en `/Admin/Productos`, `/Admin/Categorias` y `/Admin/Marcas`, protegido por `[Authorize(Roles = "Admin")]`.
+
 ## Migraciones EF Core
 
 ```bash

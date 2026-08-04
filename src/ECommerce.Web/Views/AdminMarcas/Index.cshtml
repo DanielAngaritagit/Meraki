@@ -1,0 +1,56 @@
+@model IReadOnlyList<ECommerce.Application.DTOs.Admin.MarcaAdminDto>
+@{
+    ViewData["Title"] = "Admin · Marcas";
+}
+
+@await Html.PartialAsync("_AdminSubNav", "Marcas")
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Marcas</h1>
+    <a asp-controller="AdminMarcas" asp-action="Crear" class="btn btn-primary">+ Nueva marca</a>
+</div>
+
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-success">@TempData["Mensaje"]</div>
+}
+
+<div class="table-responsive">
+    <table class="table align-middle table-striped">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th class="text-end">Productos</th>
+                <th>Estado</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var m in Model)
+            {
+                <tr>
+                    <td>@m.Nombre</td>
+                    <td class="text-end">@m.CantidadProductos</td>
+                    <td>
+                        @if (m.Activa)
+                        {
+                            <span class="badge text-bg-success">Activa</span>
+                        }
+                        else
+                        {
+                            <span class="badge text-bg-secondary">Inactiva</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        <a asp-controller="AdminMarcas" asp-action="Editar" asp-route-id="@m.Id" class="btn btn-sm btn-outline-primary">Editar</a>
+                        <form asp-controller="AdminMarcas" asp-action="ToggleActiva" asp-route-id="@m.Id" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                @(m.Activa ? "Desactivar" : "Activar")
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

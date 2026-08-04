@@ -28,6 +28,12 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacidad</a>
                         </li>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark fw-semibold" asp-controller="AdminProductos" asp-action="Index">Panel Admin</a>
+                            </li>
+                        }
                     </ul>
                     <ul class="navbar-nav align-items-sm-center gap-sm-2">
                         <li class="nav-item">

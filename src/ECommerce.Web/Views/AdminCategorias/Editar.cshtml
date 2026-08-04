@@ -1,0 +1,47 @@
+@model ECommerce.Application.DTOs.Admin.CategoriaFormDto
+@using ECommerce.Application.DTOs
+@{
+    ViewData["Title"] = "Admin · Editar categoría";
+    var categoriasPadre = (IReadOnlyList<FiltroOpcionDto>)ViewBag.CategoriasPadre;
+}
+
+@await Html.PartialAsync("_AdminSubNav", "Categorias")
+
+<h1 class="h4 mb-4">Editar categoría</h1>
+
+<form asp-controller="AdminCategorias" asp-action="Editar" asp-route-id="@Model.Id" method="post" class="row g-3" style="max-width:560px;">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    <div class="col-12">
+        <label asp-for="Nombre" class="form-label"></label>
+        <input asp-for="Nombre" class="form-control" />
+        <span asp-validation-for="Nombre" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Slug" class="form-label"></label>
+        <input asp-for="Slug" class="form-control" />
+        <span asp-validation-for="Slug" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="CategoriaPadreId" class="form-label">Categoría padre (opcional)</label>
+        <select asp-for="CategoriaPadreId" class="form-select">
+            <option value="">Ninguna</option>
+            @foreach (var c in categoriasPadre)
+            {
+                <option value="@c.Id" selected="@(c.Id == Model.CategoriaPadreId)">@c.Nombre</option>
+            }
+        </select>
+    </div>
+
+    <div class="col-12 mt-4">
+        <button type="submit" class="btn btn-primary">Guardar cambios</button>
+        <a asp-controller="AdminCategorias" asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

@@ -1,0 +1,27 @@
+@model ECommerce.Application.DTOs.Admin.MarcaFormDto
+@{
+    ViewData["Title"] = "Admin · Nueva marca";
+}
+
+@await Html.PartialAsync("_AdminSubNav", "Marcas")
+
+<h1 class="h4 mb-4">Nueva marca</h1>
+
+<form asp-controller="AdminMarcas" asp-action="Crear" method="post" class="row g-3" style="max-width:480px;">
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    <div class="col-12">
+        <label asp-for="Nombre" class="form-label"></label>
+        <input asp-for="Nombre" class="form-control" />
+        <span asp-validation-for="Nombre" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12 mt-4">
+        <button type="submit" class="btn btn-primary">Crear marca</button>
+        <a asp-controller="AdminMarcas" asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

@@ -1,0 +1,92 @@
+@model ECommerce.Application.DTOs.Admin.ProductoFormDto
+@using ECommerce.Application.DTOs
+@{
+    ViewData["Title"] = "Admin · Nuevo producto";
+    var categorias = (IReadOnlyList<FiltroOpcionDto>)ViewBag.Categorias;
+    var marcas = (IReadOnlyList<FiltroOpcionDto>)ViewBag.Marcas;
+}
+
+@await Html.PartialAsync("_AdminSubNav", "Productos")
+
+<h1 class="h4 mb-4">Nuevo producto</h1>
+
+<form asp-controller="AdminProductos" asp-action="Crear" method="post" class="row g-3" style="max-width:720px;">
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    <div class="col-md-4">
+        <label asp-for="SKU" class="form-label"></label>
+        <input asp-for="SKU" class="form-control" />
+        <span asp-validation-for="SKU" class="text-danger small"></span>
+    </div>
+    <div class="col-md-8">
+        <label asp-for="Nombre" class="form-label"></label>
+        <input asp-for="Nombre" class="form-control" />
+        <span asp-validation-for="Nombre" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Descripcion" class="form-label"></label>
+        <textarea asp-for="Descripcion" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="Descripcion" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="ImagenUrl" class="form-label"></label>
+        <input asp-for="ImagenUrl" class="form-control" placeholder="https://..." />
+        <span asp-validation-for="ImagenUrl" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="CategoriaId" class="form-label"></label>
+        <select asp-for="CategoriaId" class="form-select">
+            <option value="">Selecciona...</option>
+            @foreach (var c in categorias)
+            {
+                <option value="@c.Id">@c.Nombre</option>
+            }
+        </select>
+        <span asp-validation-for="CategoriaId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="MarcaId" class="form-label"></label>
+        <select asp-for="MarcaId" class="form-select">
+            <option value="">Selecciona...</option>
+            @foreach (var m in marcas)
+            {
+                <option value="@m.Id">@m.Nombre</option>
+            }
+        </select>
+        <span asp-validation-for="MarcaId" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="PrecioBase" class="form-label">Precio base (sin IVA)</label>
+        <input asp-for="PrecioBase" class="form-control" type="number" step="1" min="0" />
+        <span asp-validation-for="PrecioBase" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="PorcentajeIVA" class="form-label">% IVA</label>
+        <input asp-for="PorcentajeIVA" class="form-control" type="number" step="0.01" min="0" max="100" />
+        <span asp-validation-for="PorcentajeIVA" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="StockDisponible" class="form-label"></label>
+        <input asp-for="StockDisponible" class="form-control" type="number" min="0" />
+        <span asp-validation-for="StockDisponible" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="StockMinimo" class="form-label">Stock mínimo (para alertas)</label>
+        <input asp-for="StockMinimo" class="form-control" type="number" min="0" />
+        <span asp-validation-for="StockMinimo" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12 mt-4">
+        <button type="submit" class="btn btn-primary">Crear producto</button>
+        <a asp-controller="AdminProductos" asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

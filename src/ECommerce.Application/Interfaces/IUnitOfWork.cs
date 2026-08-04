@@ -21,4 +21,11 @@ public interface IUnitOfWork
     IRepository<DerechoRetracto> DerechosRetracto { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Fija el valor original del token de concurrencia optimista (xmin de PostgreSQL) de un
+    /// Producto ya trackeado, para que SaveChangesAsync detecte si la fila cambió desde que el
+    /// formulario de edición se cargó (lanza DbUpdateConcurrencyException si no coincide).
+    /// </summary>
+    void EstablecerVersionOriginalProducto(Producto producto, uint version);
 }

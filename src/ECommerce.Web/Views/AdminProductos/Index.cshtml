@@ -1,0 +1,86 @@
+@model ECommerce.Web.Models.AdminProductosIndexViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Admin · Productos";
+    var copFormat = CultureInfo.GetCultureInfo("es-CO");
+}
+
+@await Html.PartialAsync("_AdminSubNav", "Productos")
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Productos</h1>
+    <a asp-controller="AdminProductos" asp-action="Crear" class="btn btn-primary">+ Nuevo producto</a>
+</div>
+
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-success">@TempData["Mensaje"]</div>
+}
+
+<ul class="nav nav-pills mb-3">
+    <li class="nav-item">
+        <a class="nav-link @(!Model.SoloStockBajo ? "active" : "")" asp-controller="AdminProductos" asp-action="Index" asp-route-soloStockBajo="false">Todos</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(Model.SoloStockBajo ? "active" : "")" asp-controller="AdminProductos" asp-action="Index" asp-route-soloStockBajo="true">Stock bajo</a>
+    </li>
+</ul>
+
+<div class="table-responsive">
+    <table class="table align-middle table-striped">
+        <thead>
+            <tr>
+                <th>SKU</th>
+                <th>Nombre</th>
+                <th>Categoría</th>
+                <th>Marca</th>
+                <th class="text-end">Precio base</th>
+                <th class="text-end">Stock</th>
+                <th>Estado</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var p in Model.Productos)
+            {
+                <tr>
+                    <td>@p.SKU</td>
+                    <td>@p.Nombre</td>
+                    <td>@p.CategoriaNombre</td>
+                    <td>@p.MarcaNombre</td>
+                    <td class="text-end">$@p.PrecioBase.ToString("N0", copFormat)</td>
+                    <td class="text-end">
+                        @p.StockDisponible
+                        @if (p.StockBajoMinimo)
+                        {
+                            <span class="badge text-bg-warning ms-1">Bajo</span>
+                        }
+                    </td>
+                    <td>
+                        @if (p.Activo)
+                        {
+                            <span class="badge text-bg-success">Activo</span>
+                        }
+                        else
+                        {
+                            <span class="badge text-bg-secondary">Inactivo</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        <a asp-controller="AdminProductos" asp-action="Editar" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">Editar</a>
+                        <form asp-controller="AdminProductos" asp-action="ToggleActivo" asp-route-id="@p.Id" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                @(p.Activo ? "Desactivar" : "Activar")
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.Productos.Count == 0)
+{
+    <p class="text-muted">No hay productos que mostrar con este filtro.</p>
+}

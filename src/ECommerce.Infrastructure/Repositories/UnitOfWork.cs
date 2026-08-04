@@ -37,4 +37,9 @@ public class UnitOfWork : IUnitOfWork
     public IRepository<DerechoRetracto> DerechosRetracto { get; }
 
     public Task<int> SaveChangesAsync(CancellationToken ct = default) => _context.SaveChangesAsync(ct);
+
+    public void EstablecerVersionOriginalProducto(Producto producto, uint version)
+    {
+        _context.Entry(producto).Property("xmin").OriginalValue = version;
+    }
 }
