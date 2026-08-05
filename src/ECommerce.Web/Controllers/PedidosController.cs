@@ -63,4 +63,16 @@ public class PedidosController : Controller
 
         return RedirectToAction(nameof(Detalle), new { id = request.PedidoId });
     }
+
+    [HttpPost("Pedidos/Cancelar")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancelar(int pedidoId, CancellationToken ct)
+    {
+        var resultado = await _pedidoService.CancelarAsync(UsuarioId, pedidoId, ct);
+        TempData[resultado.Exitoso ? "Mensaje" : "Error"] = resultado.Exitoso
+            ? "Pedido cancelado. El stock fue devuelto al inventario."
+            : resultado.MensajeError;
+
+        return RedirectToAction(nameof(Detalle), new { id = pedidoId });
+    }
 }

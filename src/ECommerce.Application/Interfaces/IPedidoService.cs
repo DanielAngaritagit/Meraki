@@ -19,4 +19,7 @@ public interface IPedidoService
     Task<IReadOnlyList<PedidoResumenDto>> ListarTodosAsync(CancellationToken ct = default);
 
     Task<ResultadoOperacion> CambiarEstadoAsync(CambiarEstadoRequest request, CancellationToken ct = default);
+
+    /// <summary>Cancela un pedido propio del usuario, si el estado actual todavía lo permite (antes de Enviado). Devuelve el stock.</summary>
+    Task<ResultadoOperacion> CancelarAsync(string usuarioId, int pedidoId, CancellationToken ct = default);
 }

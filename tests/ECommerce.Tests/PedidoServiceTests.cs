@@ -214,4 +214,75 @@ public class PedidoServiceTests
         Assert.Null(comoOtroUsuario);
         Assert.NotNull(comoAdmin);
     }
+
+    [Fact]
+    public async Task CancelarAsync_PedidoPropioCancelable_CambiaEstadoYRestituyeStock()
+    {
+        var (ctx, service, producto, direccion) = CrearEscenarioBase(stock: 10, cantidadEnCarrito: 3);
+        await service.ObtenerCheckoutAsync(UsuarioId);
+        var confirmado = await service.ConfirmarCompraAsync(UsuarioId, new ConfirmarCheckoutRequest { DireccionEnvioId = direccion.Id, MedioPago = "PSE (simulado)" });
+
+        var stockTrasComprar = (await ctx.Productos.FindAsync(producto.Id))!.StockDisponible;
+
+        var resultado = await service.CancelarAsync(UsuarioId, confirmado.Id!.Value);
+
+        Assert.True(resultado.Exitoso);
+
+        var pedido = await ctx.Pedidos.Include(p => p.Historial).FirstAsync(p => p.Id == confirmado.Id);
+        Assert.Equal(EstadoPedido.Cancelado, pedido.Estado);
+        Assert.Contains(pedido.Historial, h => h.EstadoNuevo == EstadoPedido.Cancelado);
+
+        var productoFinal = await ctx.Productos.FindAsync(producto.Id);
+        Assert.Equal(stockTrasComprar + 3, productoFinal!.StockDisponible);
+    }
+
+    [Fact]
+    public async Task CancelarAsync_PedidoDeOtroUsuario_Falla()
+    {
+        var (ctx, service, _, direccion) = CrearEscenarioBase(cantidadEnCarrito: 1);
+        await service.ObtenerCheckoutAsync(UsuarioId);
+        var confirmado = await service.ConfirmarCompraAsync(UsuarioId, new ConfirmarCheckoutRequest { DireccionEnvioId = direccion.Id, MedioPago = "PSE (simulado)" });
+
+        var resultado = await service.CancelarAsync("otro-usuario", confirmado.Id!.Value);
+
+        Assert.False(resultado.Exitoso);
+        var pedido = await ctx.Pedidos.FindAsync(confirmado.Id!.Value);
+        Assert.Equal(EstadoPedido.Pagado, pedido!.Estado);
+    }
+
+    [Fact]
+    public async Task CancelarAsync_PedidoYaEnviado_Falla()
+    {
+        var (ctx, service, _, direccion) = CrearEscenarioBase(cantidadEnCarrito: 1);
+        await service.ObtenerCheckoutAsync(UsuarioId);
+        var confirmado = await service.ConfirmarCompraAsync(UsuarioId, new ConfirmarCheckoutRequest { DireccionEnvioId = direccion.Id, MedioPago = "PSE (simulado)" });
+        await service.CambiarEstadoAsync(new CambiarEstadoRequest { PedidoId = confirmado.Id!.Value, NuevoEstado = EstadoPedido.Enviado });
+
+        var resultado = await service.CancelarAsync(UsuarioId, confirmado.Id!.Value);
+
+        Assert.False(resultado.Exitoso);
+        var pedido = await ctx.Pedidos.FindAsync(confirmado.Id!.Value);
+        Assert.Equal(EstadoPedido.Enviado, pedido!.Estado);
+    }
+
+    [Fact]
+    public async Task CambiarEstadoAsync_ACancelado_TambienRestituyeStock()
+    {
+        var (ctx, service, producto, direccion) = CrearEscenarioBase(stock: 10, cantidadEnCarrito: 4);
+        await service.ObtenerCheckoutAsync(UsuarioId);
+        var confirmado = await service.ConfirmarCompraAsync(UsuarioId, new ConfirmarCheckoutRequest { DireccionEnvioId = direccion.Id, MedioPago = "PSE (simulado)" });
+
+        var stockTrasComprar = (await ctx.Productos.FindAsync(producto.Id))!.StockDisponible;
+
+        var resultado = await service.CambiarEstadoAsync(new CambiarEstadoRequest
+        {
+            PedidoId = confirmado.Id!.Value,
+            NuevoEstado = EstadoPedido.Cancelado,
+            Observacion = "Cancelado por el admin a pedido del cliente."
+        });
+
+        Assert.True(resultado.Exitoso);
+        var productoFinal = await ctx.Productos.FindAsync(producto.Id);
+        Assert.Equal(stockTrasComprar + 4, productoFinal!.StockDisponible);
+    }
 }

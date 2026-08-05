@@ -23,6 +23,13 @@
         <a asp-controller="Pedidos" asp-action="Factura" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm" target="_blank">
             Descargar factura
         </a>
+        @if (Model.TransicionesPermitidas.Contains(EstadoPedido.Cancelado))
+        {
+            <form asp-controller="Pedidos" asp-action="Cancelar" method="post" class="d-inline">
+                <input type="hidden" name="pedidoId" value="@Model.Id" />
+                <button type="submit" class="btn btn-outline-danger btn-sm">Cancelar pedido</button>
+            </form>
+        }
         @await Html.PartialAsync("_BadgeEstadoPedido", Model.Estado)
     </div>
 </div>

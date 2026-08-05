@@ -322,8 +322,54 @@ public class PedidoService : IPedidoService
             Observacion = request.Observacion
         }, ct);
 
+        if (request.NuevoEstado == EstadoPedido.Cancelado)
+            await RestituirStockAsync(pedido.Id, ct);
+
         await _unitOfWork.SaveChangesAsync(ct);
         return ResultadoOperacion.Exito(pedido.Id);
+    }
+
+    public async Task<ResultadoOperacion> CancelarAsync(string usuarioId, int pedidoId, CancellationToken ct = default)
+    {
+        var pedido = await _unitOfWork.Pedidos.Query()
+            .FirstOrDefaultAsync(p => p.Id == pedidoId && p.UsuarioId == usuarioId, ct);
+        if (pedido is null) return ResultadoOperacion.Fallo("El pedido no existe.");
+
+        if (!EsTransicionValida(pedido.Estado, EstadoPedido.Cancelado))
+            return ResultadoOperacion.Fallo("Este pedido ya no se puede cancelar (verifica que no haya sido enviado).");
+
+        var anterior = pedido.Estado;
+        pedido.Estado = EstadoPedido.Cancelado;
+        pedido.FechaActualizacion = DateTime.UtcNow;
+        _unitOfWork.Pedidos.Update(pedido);
+
+        await _unitOfWork.PedidoEstadoHistorial.AddAsync(new PedidoEstadoHistorial
+        {
+            PedidoId = pedido.Id,
+            EstadoAnterior = anterior,
+            EstadoNuevo = EstadoPedido.Cancelado,
+            Fecha = DateTime.UtcNow,
+            Observacion = "Cancelado por el cliente."
+        }, ct);
+
+        await RestituirStockAsync(pedido.Id, ct);
+
+        await _unitOfWork.SaveChangesAsync(ct);
+        return ResultadoOperacion.Exito(pedido.Id);
+    }
+
+    /// <summary>Devuelve al inventario la cantidad de cada línea del pedido — se usa al cancelar (el stock ya se había descontado permanentemente al confirmar la compra).</summary>
+    private async Task RestituirStockAsync(int pedidoId, CancellationToken ct)
+    {
+        var detalles = await _unitOfWork.PedidoDetalles.Query().Where(d => d.PedidoId == pedidoId).ToListAsync(ct);
+        foreach (var detalle in detalles)
+        {
+            var producto = await _unitOfWork.Productos.GetByIdAsync(detalle.ProductoId, ct);
+            if (producto is null) continue;
+
+            producto.StockDisponible += detalle.Cantidad;
+            _unitOfWork.Productos.Update(producto);
+        }
     }
 
     private static bool EsTransicionValida(EstadoPedido actual, EstadoPedido nuevo) =>
