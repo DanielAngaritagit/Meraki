@@ -87,6 +87,14 @@ que la cadena de conexión, nunca hardcodeado en `appsettings.json`.
 
 ## Estado del proyecto
 
-**Fase 0 completada**: arquitectura, modelos EF Core (catálogo, carrito, pedidos, inventario con reserva temporal, factura/documento equivalente DIAN preliminar, derecho de retracto), Identity, migración inicial aplicada.
+Ciclo completo de compra funcionando de punta a punta:
 
-Fases siguientes (catálogo/búsqueda, carrito con AJAX, checkout/inventario/pedidos, dashboard de ventas) se abordan en sesiones posteriores — ver plan del proyecto.
+- **Catálogo y búsqueda** — filtros dinámicos, buscador con debounce, insensible a tildes.
+- **Carrito de compras** — invitado (localStorage) y autenticado (BD), con sincronización al loguearse.
+- **Panel de administración** — CRUD de productos/categorías/marcas, con selector de imagen desde Google Fotos/Google Drive.
+- **Checkout, inventario e pedidos** — reserva temporal de stock, pago simulado, gestión de pedidos (cliente y admin).
+- **Factura/documento equivalente PDF** — se emite automáticamente al pagar, numeración consecutiva, estructura preliminar DIAN.
+- **Derecho de retracto** (Art. 47, Ley 1480) y **cancelación de pedido** — ambos devuelven el stock al inventario.
+- **Dashboard de ventas** (admin) — ventas totales, ticket promedio, ventas por día y productos más vendidos, con gráficas (Chart.js).
+
+66 tests automatizados en verde. Ver `.claude/HISTORIAL_CONVERSACION.md` (no versionado) para el detalle fase por fase.
