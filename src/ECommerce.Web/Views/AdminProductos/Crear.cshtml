@@ -32,8 +32,29 @@
 
     <div class="col-12">
         <label asp-for="ImagenUrl" class="form-label"></label>
-        <input asp-for="ImagenUrl" class="form-control" placeholder="https://..." />
-        <span asp-validation-for="ImagenUrl" class="text-danger small"></span>
+        <div class="d-flex gap-3 align-items-start">
+            <img id="imagen-preview" src="@Model.ImagenUrl" alt="Vista previa de la imagen"
+                 class="rounded border bg-light @(string.IsNullOrWhiteSpace(Model.ImagenUrl) ? "d-none" : "")"
+                 style="width:72px;height:72px;object-fit:cover;flex-shrink:0;" />
+            <div class="flex-grow-1">
+                <input asp-for="ImagenUrl" class="form-control" placeholder="https://..." />
+                <span asp-validation-for="ImagenUrl" class="text-danger small"></span>
+                <div class="d-flex flex-wrap gap-2 mt-2" id="imagen-importar-botones"
+                     data-google-client-id="@ViewBag.GoogleClientId">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-google-photos"
+                            disabled="@(string.IsNullOrEmpty((string)ViewBag.GoogleClientId))"
+                            title="@(string.IsNullOrEmpty((string)ViewBag.GoogleClientId) ? "Selector de Google no configurado" : "")">
+                        Google Fotos
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-google-drive"
+                            disabled="@(string.IsNullOrEmpty((string)ViewBag.GoogleClientId))"
+                            title="@(string.IsNullOrEmpty((string)ViewBag.GoogleClientId) ? "Selector de Google no configurado" : "")">
+                        Google Drive
+                    </button>
+                    <span class="text-muted small align-self-center" id="imagen-importar-estado"></span>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="col-md-6">
@@ -89,4 +110,5 @@
 
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script src="~/js/admin-productos-imagenes.js" asp-append-version="true"></script>
 }

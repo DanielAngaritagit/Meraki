@@ -30,3 +30,7 @@ Thumbs.db
 
 ## Historial de conversación con Claude/Jarvis (no debe subirse al repo)
 .claude/HISTORIAL_CONVERSACION.md
+
+## Imágenes de producto subidas por el admin (contenido, no código fuente)
+src/ECommerce.Web/wwwroot/uploads/productos/*
+!src/ECommerce.Web/wwwroot/uploads/productos/.gitkeep

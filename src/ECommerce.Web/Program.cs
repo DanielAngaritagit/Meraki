@@ -4,6 +4,7 @@ using ECommerce.Domain.Entities;
 using ECommerce.Infrastructure.Data;
 using ECommerce.Infrastructure.Repositories;
 using ECommerce.Web.BackgroundServices;
+using ECommerce.Web.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -42,6 +43,9 @@ builder.Services.AddScoped<IInventarioService, InventarioService>();
 builder.Services.AddScoped<IPedidoService, PedidoService>();
 builder.Services.AddHostedService<ReservaInventarioExpiracionService>();
 
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<ImagenProductoImportService>();
+
 // Los fetch() de carrito.js mandan el token en este header (no hay <form> de por medio en esas
 // llamadas), en vez del campo oculto que usa el binding por defecto.
 builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
@@ -69,6 +73,12 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// MapStaticAssets() (abajo) sirve archivos a partir de un manifest generado en build/publish, así
+// que no cubre archivos escritos en wwwroot en tiempo de ejecución (ej. imágenes de producto
+// importadas desde Google). UseStaticFiles() sí sirve cualquier archivo presente en disco.
+app.UseStaticFiles();
+
 app.UseRouting();
 
 app.UseAuthentication();

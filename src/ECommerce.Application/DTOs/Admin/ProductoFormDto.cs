@@ -18,7 +18,10 @@ public class ProductoFormDto
     [Required(ErrorMessage = "La descripción es obligatoria.")]
     public string Descripcion { get; set; } = string.Empty;
 
-    [Url(ErrorMessage = "Ingresa una URL válida.")]
+    // [Url] usa una regla de validación distinta en el cliente (jQuery Validate) que en el servidor
+    // (UrlAttribute de .NET): la del cliente exige un dominio con punto y rechaza "localhost", cosa
+    // que solo se nota en desarrollo local. [RegularExpression] usa el mismo patrón en los dos lados.
+    [RegularExpression(@"^(https?|ftp)://.+", ErrorMessage = "Ingresa una URL válida.")]
     public string? ImagenUrl { get; set; }
 
     [Range(0, 999_999_999, ErrorMessage = "El precio debe ser mayor o igual a 0.")]

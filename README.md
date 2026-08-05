@@ -57,6 +57,34 @@ dotnet ef migrations add NombreMigracion --project src/ECommerce.Infrastructure 
 dotnet ef database update --project src/ECommerce.Infrastructure --startup-project src/ECommerce.Web
 ```
 
+## Configurar selectores de imagen (Google Fotos / Google Drive)
+
+En `/Admin/Productos/Crear` y `/Editar` hay dos botones para elegir la imagen del producto
+directamente desde Google Fotos o Google Drive, en vez de pegar una URL a mano. Cada botón se
+descarga la foto elegida y la guarda localmente en `wwwroot/uploads/productos/` (las URLs que dan
+esos pickers son temporales, no sirven para guardarlas tal cual).
+
+Mientras no se configure el Client ID de abajo, los botones aparecen deshabilitados — el resto del
+formulario (pegar la URL a mano) sigue funcionando igual que siempre.
+
+### Google (Drive + Fotos, mismo Client ID)
+
+1. Crear un proyecto en [Google Cloud Console](https://console.cloud.google.com/).
+2. Habilitar las APIs: **Google Picker API**, **Google Drive API** y **Google Photos Picker API**.
+3. Crear credenciales → **OAuth client ID** → tipo "Web application" → agregar el origen del sitio
+   (ej. `http://localhost:5259` en dev) en "Authorized JavaScript origins".
+4. Copiar el Client ID (es público, no lleva secreto) y configurarlo:
+   ```bash
+   cd src/ECommerce.Web
+   dotnet user-secrets set "Integraciones:Google:ClientId" "<tu-client-id>.apps.googleusercontent.com"
+   ```
+5. La primera vez que se pruebe, el navegador puede bloquear la ventana emergente del selector de
+   Google Fotos — hay que permitirla explícitamente desde el ícono de "popup bloqueado" en la barra
+   de direcciones ("Permitir siempre ventanas emergentes de este sitio").
+
+En producción, este valor va en `appsettings.Production.json` o como variable de entorno — igual
+que la cadena de conexión, nunca hardcodeado en `appsettings.json`.
+
 ## Estado del proyecto
 
 **Fase 0 completada**: arquitectura, modelos EF Core (catálogo, carrito, pedidos, inventario con reserva temporal, factura/documento equivalente DIAN preliminar, derecho de retracto), Identity, migración inicial aplicada.
