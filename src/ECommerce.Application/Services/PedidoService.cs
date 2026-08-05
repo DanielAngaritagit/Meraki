@@ -1,3 +1,4 @@
+using ECommerce.Application.Common;
 using ECommerce.Application.DTOs;
 using ECommerce.Application.Interfaces;
 using ECommerce.Domain.Entities;
@@ -11,6 +12,9 @@ public class PedidoService : IPedidoService
 {
     private const int MinutosReserva = 15;
     private const decimal CostoEnvioPorDefecto = 12000m;
+    private const string EmisorRazonSocialPorDefecto = "ECommerce B2C S.A.S.";
+    private const string EmisorNITPorDefecto = "900123456-7";
+    private const string PrefijoFacturaPorDefecto = "FE";
 
     private static readonly Dictionary<EstadoPedido, EstadoPedido[]> TransicionesPermitidas = new()
     {
@@ -168,6 +172,8 @@ public class PedidoService : IPedidoService
         AplicarTransicionEnMemoria(pedido, EstadoPedido.PendientePago, "Pago iniciado (simulado).");
         AplicarTransicionEnMemoria(pedido, EstadoPedido.Pagado, "Pago simulado aprobado.");
 
+        pedido.Factura = await ArmarFacturaAsync(usuarioId, subtotal, iva, costoEnvio, request.MedioPago, ct);
+
         await _unitOfWork.Pedidos.AddAsync(pedido, ct);
 
         var reservas = await _unitOfWork.ReservasInventario.Query().Where(r => r.SesionId == usuarioId).ToListAsync(ct);
@@ -243,7 +249,17 @@ public class PedidoService : IPedidoService
                         EstadoNuevo = h.EstadoNuevo,
                         Fecha = h.Fecha,
                         Observacion = h.Observacion
-                    }).ToList()
+                    }).ToList(),
+                SolicitudRetracto = p.SolicitudRetracto == null ? null : new DerechoRetractoDto
+                {
+                    Id = p.SolicitudRetracto.Id,
+                    FechaSolicitud = p.SolicitudRetracto.FechaSolicitud,
+                    Motivo = p.SolicitudRetracto.Motivo,
+                    Estado = p.SolicitudRetracto.Estado,
+                    FechaLimite = p.SolicitudRetracto.FechaLimite,
+                    FechaResolucion = p.SolicitudRetracto.FechaResolucion,
+                    Observacion = p.SolicitudRetracto.Observacion
+                }
             })
             .FirstOrDefaultAsync(ct);
 
@@ -252,6 +268,17 @@ public class PedidoService : IPedidoService
         pedido.TransicionesPermitidas = TransicionesPermitidas.TryGetValue(pedido.Estado, out var permitidas)
             ? permitidas
             : [];
+
+        // Si ya hay una solicitud, su propia fecha límite (fijada al solicitar) manda. Si no,
+        // se calcula una fecha "de vista previa" para decidir si mostrar el botón de solicitar.
+        var fechaEntrega = pedido.Historial
+            .Where(h => h.EstadoNuevo == EstadoPedido.Entregado)
+            .OrderByDescending(h => h.Fecha)
+            .Select(h => (DateTime?)h.Fecha)
+            .FirstOrDefault();
+
+        pedido.FechaLimiteRetracto = pedido.SolicitudRetracto?.FechaLimite
+            ?? (fechaEntrega.HasValue ? PlazoRetractoCalculator.CalcularFechaLimite(fechaEntrega.Value) : null);
 
         return pedido;
     }
@@ -321,4 +348,36 @@ public class PedidoService : IPedidoService
 
     private decimal ObtenerCostoEnvio() =>
         _configuration.GetValue<decimal?>("Envio:CostoFijo") ?? CostoEnvioPorDefecto;
+
+    /// <summary>
+    /// Se emite en el mismo momento del pago (dentro del mismo SaveChangesAsync atómico de
+    /// ConfirmarCompraAsync) — así en la vida real se factura al momento de la venta, no antes.
+    /// </summary>
+    private async Task<FacturaDocumento> ArmarFacturaAsync(string usuarioId, decimal subtotal, decimal iva, decimal costoEnvio, string medioPago, CancellationToken ct)
+    {
+        var usuario = await _unitOfWork.Usuarios.Query().FirstAsync(u => u.Id == usuarioId, ct);
+        var prefijo = _configuration["Facturacion:Prefijo"] ?? PrefijoFacturaPorDefecto;
+
+        var ultimoConsecutivo = await _unitOfWork.FacturasDocumento.Query()
+            .Where(f => f.Prefijo == prefijo)
+            .Select(f => (long?)f.NumeroConsecutivo)
+            .MaxAsync(ct) ?? 0;
+
+        return new FacturaDocumento
+        {
+            TipoDocumento = TipoDocumentoFacturacion.FacturaElectronica,
+            Prefijo = prefijo,
+            NumeroConsecutivo = ultimoConsecutivo + 1,
+            FechaEmision = DateTime.UtcNow,
+            EmisorRazonSocial = _configuration["Facturacion:EmisorRazonSocial"] ?? EmisorRazonSocialPorDefecto,
+            EmisorNIT = _configuration["Facturacion:EmisorNIT"] ?? EmisorNITPorDefecto,
+            AdquirienteNombre = $"{usuario.Nombres} {usuario.Apellidos}".Trim(),
+            AdquirienteTipoDocumento = usuario.TipoDocumento,
+            AdquirienteNumeroDocumento = usuario.NumeroDocumento,
+            Subtotal = subtotal,
+            TotalIVA = iva,
+            TotalAPagar = subtotal + iva + costoEnvio,
+            FormaPago = medioPago
+        };
+    }
 }

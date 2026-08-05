@@ -26,4 +26,10 @@ public class PedidoDetalleDto
 
     /// <summary>Transiciones de estado válidas desde el estado actual — controla qué botones mostrar en el panel admin.</summary>
     public IReadOnlyList<EstadoPedido> TransicionesPermitidas { get; set; } = [];
+
+    /// <summary>Fecha límite para ejercer el derecho de retracto — solo se calcula si el pedido llegó a Entregado.</summary>
+    public DateTime? FechaLimiteRetracto { get; set; }
+
+    /// <summary>Null si nunca se ha solicitado el retracto de este pedido.</summary>
+    public DerechoRetractoDto? SolicitudRetracto { get; set; }
 }

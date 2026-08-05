@@ -321,6 +321,9 @@ namespace ECommerce.Infrastructure.Data.Migrations
                     b.HasIndex("PedidoId")
                         .IsUnique();
 
+                    b.HasIndex("Prefijo", "NumeroConsecutivo")
+                        .IsUnique();
+
                     b.ToTable("FacturasDocumento");
                 });
 

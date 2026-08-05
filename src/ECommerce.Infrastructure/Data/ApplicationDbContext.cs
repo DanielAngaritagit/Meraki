@@ -106,6 +106,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         builder.Entity<FacturaDocumento>(e =>
         {
             e.HasIndex(f => f.PedidoId).IsUnique();
+            e.HasIndex(f => new { f.Prefijo, f.NumeroConsecutivo }).IsUnique();
             e.Property(f => f.Subtotal).HasColumnType("decimal(12,2)");
             e.Property(f => f.TotalIVA).HasColumnType("decimal(12,2)");
             e.Property(f => f.TotalAPagar).HasColumnType("decimal(12,2)");

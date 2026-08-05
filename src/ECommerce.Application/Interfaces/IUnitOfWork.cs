@@ -19,6 +19,7 @@ public interface IUnitOfWork
     IRepository<ReservaInventario> ReservasInventario { get; }
     IRepository<FacturaDocumento> FacturasDocumento { get; }
     IRepository<DerechoRetracto> DerechosRetracto { get; }
+    IRepository<ApplicationUser> Usuarios { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 

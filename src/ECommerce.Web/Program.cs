@@ -41,6 +41,8 @@ builder.Services.AddScoped<ICarritoService, CarritoService>();
 builder.Services.AddScoped<IAdminCatalogoService, AdminCatalogoService>();
 builder.Services.AddScoped<IInventarioService, InventarioService>();
 builder.Services.AddScoped<IPedidoService, PedidoService>();
+builder.Services.AddScoped<IFacturaService, FacturaService>();
+builder.Services.AddScoped<IRetractoService, RetractoService>();
 builder.Services.AddHostedService<ReservaInventarioExpiracionService>();
 
 builder.Services.AddHttpClient();

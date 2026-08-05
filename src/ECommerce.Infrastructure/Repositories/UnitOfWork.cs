@@ -22,6 +22,7 @@ public class UnitOfWork : IUnitOfWork
         ReservasInventario = new Repository<ReservaInventario>(_context);
         FacturasDocumento = new Repository<FacturaDocumento>(_context);
         DerechosRetracto = new Repository<DerechoRetracto>(_context);
+        Usuarios = new Repository<ApplicationUser>(_context);
     }
 
     public IRepository<Categoria> Categorias { get; }
@@ -35,6 +36,7 @@ public class UnitOfWork : IUnitOfWork
     public IRepository<ReservaInventario> ReservasInventario { get; }
     public IRepository<FacturaDocumento> FacturasDocumento { get; }
     public IRepository<DerechoRetracto> DerechosRetracto { get; }
+    public IRepository<ApplicationUser> Usuarios { get; }
 
     public Task<int> SaveChangesAsync(CancellationToken ct = default) => _context.SaveChangesAsync(ct);
 
