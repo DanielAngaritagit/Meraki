@@ -3,6 +3,7 @@ using System.Text;
 using ECommerce.Application.DTOs;
 using ECommerce.Application.Interfaces;
 using ECommerce.Domain.Entities;
+using ECommerce.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace ECommerce.Application.Services;
@@ -10,6 +11,9 @@ namespace ECommerce.Application.Services;
 public class ProductoService : IProductoService
 {
     private const int PageSize = 12;
+
+    private static readonly EstadoPedido[] EstadosCompraValida =
+        [EstadoPedido.Pagado, EstadoPedido.Enviado, EstadoPedido.Entregado];
 
     private readonly IUnitOfWork _unitOfWork;
 
@@ -46,7 +50,9 @@ public class ProductoService : IProductoService
                 CategoriaNombre = p.Categoria.Nombre,
                 MarcaNombre = p.Marca.Nombre,
                 StockBajoMinimo = p.StockDisponible <= p.StockMinimo,
-                Agotado = p.StockDisponible - p.StockReservado <= 0
+                Agotado = p.StockDisponible - p.StockReservado <= 0,
+                CalificacionPromedio = p.Resenas.Average(r => (decimal?)r.Calificacion),
+                CantidadResenas = p.Resenas.Count
             })
             .ToListAsync(ct);
 
@@ -59,7 +65,7 @@ public class ProductoService : IProductoService
         };
     }
 
-    public async Task<ProductoDetalleDto?> ObtenerDetalleAsync(int id, CancellationToken ct = default)
+    public async Task<ProductoDetalleDto?> ObtenerDetalleAsync(int id, string? usuarioId, CancellationToken ct = default)
     {
         return await _unitOfWork.Productos.Query()
             .Where(p => p.Id == id && p.Activo)
@@ -78,7 +84,24 @@ public class ProductoService : IProductoService
                 MarcaNombre = p.Marca.Nombre,
                 StockDisponible = p.StockDisponible,
                 StockBajoMinimo = p.StockDisponible <= p.StockMinimo,
-                Agotado = p.StockDisponible - p.StockReservado <= 0
+                Agotado = p.StockDisponible - p.StockReservado <= 0,
+                CalificacionPromedio = p.Resenas.Average(r => (decimal?)r.Calificacion),
+                CantidadResenas = p.Resenas.Count,
+                Resenas = p.Resenas
+                    .OrderByDescending(r => r.FechaCreacion)
+                    .Select(r => new ResenaDto
+                    {
+                        Id = r.Id,
+                        UsuarioNombre = r.Usuario.Nombres + " " + r.Usuario.Apellidos,
+                        Calificacion = r.Calificacion,
+                        Comentario = r.Comentario,
+                        FechaCreacion = r.FechaCreacion
+                    }).ToList(),
+                PuedeResenar = usuarioId != null
+                    && _unitOfWork.PedidoDetalles.Query().Any(d => d.ProductoId == p.Id
+                        && d.Pedido.UsuarioId == usuarioId
+                        && EstadosCompraValida.Contains(d.Pedido.Estado))
+                    && !p.Resenas.Any(r => r.UsuarioId == usuarioId)
             })
             .FirstOrDefaultAsync(ct);
     }

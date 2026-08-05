@@ -22,4 +22,11 @@ public class ProductoDetalleDto
     public int StockDisponible { get; set; }
     public bool StockBajoMinimo { get; set; }
     public bool Agotado { get; set; }
+
+    public decimal? CalificacionPromedio { get; set; }
+    public int CantidadResenas { get; set; }
+    public IReadOnlyList<ResenaDto> Resenas { get; set; } = [];
+
+    /// <summary>True si el usuario autenticado compró este producto (pedido Pagado/Enviado/Entregado) y todavía no lo ha reseñado.</summary>
+    public bool PuedeResenar { get; set; }
 }

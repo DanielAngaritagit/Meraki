@@ -57,6 +57,13 @@ else
                             }
                         </div>
                         <h3 class="h6 card-title">@p.Nombre</h3>
+                        @if (p.CantidadResenas > 0)
+                        {
+                            <p class="mb-1 d-flex align-items-center gap-1 small">
+                                @await Html.PartialAsync("_Estrellas", p.CalificacionPromedio ?? 0)
+                                <span class="text-muted">(@p.CantidadResenas)</span>
+                            </p>
+                        }
                         <p class="fs-5 fw-bold mb-0 mt-auto">$@p.PrecioConIVA.ToString("N0", copFormat)</p>
                         <p class="text-muted small">IVA incluido</p>
                         <div class="d-grid gap-2">

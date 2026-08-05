@@ -3,7 +3,9 @@ using ECommerce.Application.Services;
 using ECommerce.Domain.Entities;
 using ECommerce.Infrastructure.Data;
 using ECommerce.Infrastructure.Repositories;
+using ECommerce.Tests.TestDoubles;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace ECommerce.Tests;
@@ -170,11 +172,122 @@ public class ProductoServiceTests
         ctx.Productos.Add(producto);
         await ctx.SaveChangesAsync();
 
-        var detalle = await service.ObtenerDetalleAsync(producto.Id);
+        var detalle = await service.ObtenerDetalleAsync(producto.Id, usuarioId: null);
 
         Assert.NotNull(detalle);
         Assert.Equal(100_000m, detalle!.PrecioBase);
         Assert.Equal(19_000m, detalle.ValorIVA);
         Assert.Equal(119_000m, detalle.PrecioConIVA);
+    }
+
+    [Fact]
+    public async Task ObtenerDetalleAsync_UsuarioSinSesion_PuedeResenarEsFalso()
+    {
+        var (ctx, service, catA, _, marcaA, _) = CrearEscenarioBase();
+        var producto = NuevoProducto(catA, marcaA, "SKU-R1", "Producto reseñable", 50_000m);
+        ctx.Productos.Add(producto);
+        await ctx.SaveChangesAsync();
+
+        var detalle = await service.ObtenerDetalleAsync(producto.Id, usuarioId: null);
+
+        Assert.NotNull(detalle);
+        Assert.False(detalle!.PuedeResenar);
+    }
+
+    [Fact]
+    public async Task ObtenerDetalleAsync_UsuarioQueCompro_PuedeResenarEsTrue()
+    {
+        var (ctx, service, catA, _, marcaA, _) = CrearEscenarioBase();
+        var producto = NuevoProducto(catA, marcaA, "SKU-R2", "Producto reseñable", 50_000m);
+        ctx.Productos.Add(producto);
+        await ctx.SaveChangesAsync();
+
+        var (usuarioId, _) = await CrearCompraAsync(ctx, producto);
+
+        var detalle = await service.ObtenerDetalleAsync(producto.Id, usuarioId);
+
+        Assert.NotNull(detalle);
+        Assert.True(detalle!.PuedeResenar);
+    }
+
+    [Fact]
+    public async Task ObtenerDetalleAsync_UsuarioQueYaReseño_PuedeResenarEsFalsoYSeVeLaResena()
+    {
+        var (ctx, service, catA, _, marcaA, _) = CrearEscenarioBase();
+        var producto = NuevoProducto(catA, marcaA, "SKU-R3", "Producto reseñable", 50_000m);
+        ctx.Productos.Add(producto);
+        await ctx.SaveChangesAsync();
+
+        var (usuarioId, _) = await CrearCompraAsync(ctx, producto);
+        ctx.Resenas.Add(new Resena { ProductoId = producto.Id, UsuarioId = usuarioId, Calificacion = 5, Comentario = "Excelente" });
+        await ctx.SaveChangesAsync();
+
+        var detalle = await service.ObtenerDetalleAsync(producto.Id, usuarioId);
+
+        Assert.NotNull(detalle);
+        Assert.False(detalle!.PuedeResenar);
+        Assert.Equal(1, detalle.CantidadResenas);
+        Assert.Equal(5m, detalle.CalificacionPromedio);
+        Assert.Single(detalle.Resenas);
+    }
+
+    [Fact]
+    public async Task BuscarAsync_CalculaPromedioYConteoDeResenas()
+    {
+        var (ctx, service, catA, _, marcaA, _) = CrearEscenarioBase();
+        var producto = NuevoProducto(catA, marcaA, "SKU-R4", "Producto con reseñas", 50_000m);
+        ctx.Productos.Add(producto);
+        await ctx.SaveChangesAsync();
+
+        var usuario1 = new ApplicationUser { Id = "u1", UserName = "u1@test.com", Email = "u1@test.com" };
+        var usuario2 = new ApplicationUser { Id = "u2", UserName = "u2@test.com", Email = "u2@test.com" };
+        ctx.Users.AddRange(usuario1, usuario2);
+        ctx.Resenas.AddRange(
+            new Resena { ProductoId = producto.Id, UsuarioId = "u1", Calificacion = 4, Comentario = "Bien" },
+            new Resena { ProductoId = producto.Id, UsuarioId = "u2", Calificacion = 2, Comentario = "Regular" });
+        await ctx.SaveChangesAsync();
+
+        var resultado = await service.BuscarAsync(new CatalogoFiltroDto());
+
+        var item = resultado.Items.Single(i => i.SKU == "SKU-R4");
+        Assert.Equal(2, item.CantidadResenas);
+        Assert.Equal(3m, item.CalificacionPromedio);
+    }
+
+    /// <summary>Arma una compra real (vía PedidoService) para poder probar "compra verificada" — deja el pedido en Pagado.</summary>
+    private static async Task<(string UsuarioId, int PedidoId)> CrearCompraAsync(ApplicationDbContext ctx, Producto producto, int cantidad = 1)
+    {
+        const string usuarioId = "usuario-resena";
+        var usuario = new ApplicationUser { Id = usuarioId, UserName = "resena@test.com", Email = "resena@test.com" };
+        var direccion = new DireccionEnvio
+        {
+            UsuarioId = usuarioId,
+            NombreDestinatario = "Cliente Reseña",
+            Telefono = "3000000000",
+            Direccion = "Calle falsa 123",
+            Ciudad = "Bucaramanga",
+            Departamento = "Santander"
+        };
+        ctx.Users.Add(usuario);
+        ctx.DireccionesEnvio.Add(direccion);
+        await ctx.SaveChangesAsync();
+
+        ctx.CarritoItems.Add(new CarritoItem { UsuarioId = usuarioId, ProductoId = producto.Id, Cantidad = cantidad });
+        await ctx.SaveChangesAsync();
+
+        var unitOfWork = new UnitOfWork(ctx);
+        var carritoService = new CarritoService(unitOfWork);
+        var inventarioService = new InventarioService(unitOfWork);
+        var configuration = new ConfigurationBuilder().Build();
+        var pedidoService = new PedidoService(unitOfWork, carritoService, inventarioService, configuration, new EmailSenderFalso());
+
+        await pedidoService.ObtenerCheckoutAsync(usuarioId);
+        var resultado = await pedidoService.ConfirmarCompraAsync(usuarioId, new ConfirmarCheckoutRequest
+        {
+            DireccionEnvioId = direccion.Id,
+            MedioPago = "PSE (simulado)"
+        });
+
+        return (usuarioId, resultado.Id!.Value);
     }
 }

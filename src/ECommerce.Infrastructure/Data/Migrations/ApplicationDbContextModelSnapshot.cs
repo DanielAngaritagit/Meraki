@@ -549,6 +549,45 @@ namespace ECommerce.Infrastructure.Data.Migrations
                     b.ToTable("Productos");
                 });
 
+            modelBuilder.Entity("ECommerce.Domain.Entities.Resena", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Calificacion")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Comentario")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ProductoId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("ProductoId", "UsuarioId")
+                        .IsUnique();
+
+                    b.ToTable("Resenas", t =>
+                        {
+                            t.HasCheckConstraint("CK_Resenas_Calificacion", "\"Calificacion\" BETWEEN 1 AND 5");
+                        });
+                });
+
             modelBuilder.Entity("ECommerce.Domain.Entities.ReservaInventario", b =>
                 {
                     b.Property<int>("Id")
@@ -847,6 +886,25 @@ namespace ECommerce.Infrastructure.Data.Migrations
                     b.Navigation("Categoria");
 
                     b.Navigation("Marca");
+                });
+
+            modelBuilder.Entity("ECommerce.Domain.Entities.Resena", b =>
+                {
+                    b.HasOne("ECommerce.Domain.Entities.Producto", "Producto")
+                        .WithMany()
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ECommerce.Domain.Entities.ApplicationUser", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Producto");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("ECommerce.Domain.Entities.ReservaInventario", b =>

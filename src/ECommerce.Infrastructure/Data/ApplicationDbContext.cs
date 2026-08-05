@@ -21,6 +21,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<ReservaInventario> ReservasInventario => Set<ReservaInventario>();
     public DbSet<FacturaDocumento> FacturasDocumento => Set<FacturaDocumento>();
     public DbSet<DerechoRetracto> DerechosRetracto => Set<DerechoRetracto>();
+    public DbSet<Resena> Resenas => Set<Resena>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -117,6 +118,15 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         {
             e.HasIndex(r => r.PedidoId).IsUnique();
             e.HasOne(r => r.Pedido).WithOne(p => p.SolicitudRetracto).HasForeignKey<DerechoRetracto>(r => r.PedidoId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Resena>(e =>
+        {
+            e.HasIndex(r => new { r.ProductoId, r.UsuarioId }).IsUnique();
+            e.Property(r => r.Comentario).HasMaxLength(2000).IsRequired();
+            e.ToTable(t => t.HasCheckConstraint("CK_Resenas_Calificacion", "\"Calificacion\" BETWEEN 1 AND 5"));
+            e.HasOne(r => r.Producto).WithMany(p => p.Resenas).HasForeignKey(r => r.ProductoId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(r => r.Usuario).WithMany().HasForeignKey(r => r.UsuarioId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

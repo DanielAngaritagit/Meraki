@@ -1,0 +1,10 @@
+@model decimal
+@{
+    var llenas = (int)Math.Round(Model, MidpointRounding.AwayFromZero);
+}
+<span class="text-nowrap" aria-label="@Model.ToString("0.0") de 5 estrellas">
+    @for (var i = 1; i <= 5; i++)
+    {
+        <span class="@(i <= llenas ? "text-warning" : "text-muted")" aria-hidden="true">&#9733;</span>
+    }
+</span>

@@ -9,6 +9,15 @@
     <a asp-controller="Catalogo" asp-action="Index">&larr; Volver al catálogo</a>
 </nav>
 
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-success">@TempData["Mensaje"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
 <div class="row">
     <div class="col-md-5 mb-4">
         @if (!string.IsNullOrWhiteSpace(Model.ImagenUrl))
@@ -39,6 +48,18 @@
 
         <h1 class="h3">@Model.Nombre</h1>
         <p class="text-muted">SKU: @Model.SKU</p>
+
+        @if (Model.CantidadResenas > 0)
+        {
+            <p class="d-flex align-items-center gap-2">
+                @await Html.PartialAsync("_Estrellas", Model.CalificacionPromedio ?? 0)
+                <span class="text-muted small">@Model.CalificacionPromedio!.Value.ToString("0.0") · @Model.CantidadResenas reseña@(Model.CantidadResenas == 1 ? "" : "s")</span>
+            </p>
+        }
+        else
+        {
+            <p class="text-muted small">Todavía no tiene reseñas.</p>
+        }
         <p>@Model.Descripcion</p>
 
         <div class="card bg-light border-0 mb-3">
@@ -78,6 +99,56 @@
                     Agregar al carrito
                 </button>
             </div>
+        }
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-lg-8">
+        <h2 class="h5">Reseñas de clientes</h2>
+
+        @if (Model.PuedeResenar)
+        {
+            <form asp-controller="Catalogo" asp-action="Resenar" method="post" class="card bg-light border-0 mb-4">
+                <div class="card-body">
+                    <input type="hidden" name="ProductoId" value="@Model.Id" />
+                    <label class="form-label small text-uppercase text-muted">Tu calificación</label>
+                    <div class="mb-2">
+                        @for (var i = 5; i >= 1; i--)
+                        {
+                            <label class="me-2">
+                                <input type="radio" name="Calificacion" value="@i" required class="form-check-input" /> @i &#9733;
+                            </label>
+                        }
+                    </div>
+                    <textarea name="Comentario" class="form-control mb-2" rows="3" placeholder="¿Qué te pareció el producto? (opcional)"></textarea>
+                    <button type="submit" class="btn btn-primary btn-sm">Publicar reseña</button>
+                </div>
+            </form>
+        }
+
+        @if (Model.Resenas.Count == 0)
+        {
+            <p class="text-muted">Sé el primero en dejar una reseña.</p>
+        }
+        else
+        {
+            <ul class="list-group">
+                @foreach (var resena in Model.Resenas)
+                {
+                    <li class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong>@resena.UsuarioNombre</strong>
+                            <span class="text-muted small">@resena.FechaCreacion.ToLocalTime().ToString("d MMM yyyy", copFormat)</span>
+                        </div>
+                        @await Html.PartialAsync("_Estrellas", (decimal)resena.Calificacion)
+                        @if (!string.IsNullOrWhiteSpace(resena.Comentario))
+                        {
+                            <p class="mb-0 mt-1">@resena.Comentario</p>
+                        }
+                    </li>
+                }
+            </ul>
         }
     </div>
 </div>

@@ -14,4 +14,7 @@ public class ProductoListItemDto
     public string MarcaNombre { get; set; } = string.Empty;
     public bool StockBajoMinimo { get; set; }
     public bool Agotado { get; set; }
+
+    public decimal? CalificacionPromedio { get; set; }
+    public int CantidadResenas { get; set; }
 }

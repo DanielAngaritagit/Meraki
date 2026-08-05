@@ -27,6 +27,8 @@ public class Producto
     public bool Activo { get; set; } = true;
     public DateTime FechaCreacion { get; set; } = DateTime.UtcNow;
 
+    public ICollection<Resena> Resenas { get; set; } = new List<Resena>();
+
     public int StockParaVenta => StockDisponible - StockReservado;
     public bool StockBajoMinimo => StockDisponible <= StockMinimo;
 }
