@@ -4,6 +4,7 @@ using ECommerce.Domain.Entities;
 using ECommerce.Domain.Enums;
 using ECommerce.Infrastructure.Data;
 using ECommerce.Infrastructure.Repositories;
+using ECommerce.Tests.TestDoubles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Xunit;
@@ -22,7 +23,7 @@ public class RetractoServiceTests
         return new ApplicationDbContext(options);
     }
 
-    private static async Task<(ApplicationDbContext ctx, RetractoService retractoService, Producto producto, int PedidoId)> CrearPedidoEntregadoAsync(int stock = 10, int cantidad = 2)
+    private static async Task<(ApplicationDbContext ctx, RetractoService retractoService, Producto producto, int PedidoId, EmailSenderFalso emailSender)> CrearPedidoEntregadoAsync(int stock = 10, int cantidad = 2)
     {
         var ctx = CrearContexto();
 
@@ -66,8 +67,9 @@ public class RetractoServiceTests
         var carritoService = new CarritoService(unitOfWork);
         var inventarioService = new InventarioService(unitOfWork);
         var configuration = new ConfigurationBuilder().Build();
-        var pedidoService = new PedidoService(unitOfWork, carritoService, inventarioService, configuration);
-        var retractoService = new RetractoService(unitOfWork);
+        var pedidoService = new PedidoService(unitOfWork, carritoService, inventarioService, configuration, new EmailSenderFalso());
+        var emailSender = new EmailSenderFalso();
+        var retractoService = new RetractoService(unitOfWork, configuration, emailSender);
 
         await pedidoService.ObtenerCheckoutAsync(UsuarioId);
         var confirmado = await pedidoService.ConfirmarCompraAsync(UsuarioId, new ConfirmarCheckoutRequest
@@ -80,13 +82,13 @@ public class RetractoServiceTests
         await pedidoService.CambiarEstadoAsync(new CambiarEstadoRequest { PedidoId = pedidoId, NuevoEstado = EstadoPedido.Enviado });
         await pedidoService.CambiarEstadoAsync(new CambiarEstadoRequest { PedidoId = pedidoId, NuevoEstado = EstadoPedido.Entregado });
 
-        return (ctx, retractoService, producto, pedidoId);
+        return (ctx, retractoService, producto, pedidoId, emailSender);
     }
 
     [Fact]
     public async Task SolicitarAsync_DentroDePlazoTrasEntregado_Ok()
     {
-        var (ctx, retractoService, _, pedidoId) = await CrearPedidoEntregadoAsync();
+        var (ctx, retractoService, _, pedidoId, emailSender) = await CrearPedidoEntregadoAsync();
 
         var resultado = await retractoService.SolicitarAsync(UsuarioId, new SolicitarRetractoRequest
         {
@@ -96,12 +98,13 @@ public class RetractoServiceTests
 
         Assert.True(resultado.Exitoso);
         Assert.Equal(1, await ctx.DerechosRetracto.CountAsync());
+        Assert.Single(emailSender.Enviados);
     }
 
     [Fact]
     public async Task SolicitarAsync_FueraDePlazo_Falla()
     {
-        var (ctx, retractoService, _, pedidoId) = await CrearPedidoEntregadoAsync();
+        var (ctx, retractoService, _, pedidoId, _) = await CrearPedidoEntregadoAsync();
 
         // Simula que la entrega ocurrió hace 10 días (fuera de los 5 días hábiles del plazo legal).
         var entregaHistorial = await ctx.PedidoEstadoHistorial
@@ -118,7 +121,7 @@ public class RetractoServiceTests
     [Fact]
     public async Task SolicitarAsync_SiYaExisteUnaSolicitud_Falla()
     {
-        var (ctx, retractoService, _, pedidoId) = await CrearPedidoEntregadoAsync();
+        var (ctx, retractoService, _, pedidoId, _) = await CrearPedidoEntregadoAsync();
         await retractoService.SolicitarAsync(UsuarioId, new SolicitarRetractoRequest { PedidoId = pedidoId });
 
         var resultado = await retractoService.SolicitarAsync(UsuarioId, new SolicitarRetractoRequest { PedidoId = pedidoId });
@@ -130,8 +133,9 @@ public class RetractoServiceTests
     [Fact]
     public async Task ResolverAsync_Aprobando_CambiaPedidoAReembolsadoYRestituyeStock()
     {
-        var (ctx, retractoService, producto, pedidoId) = await CrearPedidoEntregadoAsync(stock: 10, cantidad: 3);
+        var (ctx, retractoService, producto, pedidoId, emailSender) = await CrearPedidoEntregadoAsync(stock: 10, cantidad: 3);
         await retractoService.SolicitarAsync(UsuarioId, new SolicitarRetractoRequest { PedidoId = pedidoId });
+        emailSender.Enviados.Clear(); // solo nos interesa el correo que dispara ResolverAsync, no el de SolicitarAsync
 
         var stockAntes = (await ctx.Productos.FindAsync(producto.Id))!.StockDisponible;
 
@@ -154,13 +158,17 @@ public class RetractoServiceTests
         var retracto = await ctx.DerechosRetracto.FirstAsync(r => r.PedidoId == pedidoId);
         Assert.Equal(EstadoRetracto.Aprobado, retracto.Estado);
         Assert.NotNull(retracto.FechaResolucion);
+
+        Assert.Single(emailSender.Enviados);
+        Assert.Contains("aprobado", emailSender.Enviados[0].Asunto, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public async Task ResolverAsync_Rechazando_NoCambiaElEstadoDelPedido()
     {
-        var (ctx, retractoService, _, pedidoId) = await CrearPedidoEntregadoAsync();
+        var (ctx, retractoService, _, pedidoId, emailSender) = await CrearPedidoEntregadoAsync();
         await retractoService.SolicitarAsync(UsuarioId, new SolicitarRetractoRequest { PedidoId = pedidoId });
+        emailSender.Enviados.Clear();
 
         var resultado = await retractoService.ResolverAsync(new ResolverRetractoRequest
         {
@@ -176,12 +184,15 @@ public class RetractoServiceTests
 
         var retracto = await ctx.DerechosRetracto.FirstAsync(r => r.PedidoId == pedidoId);
         Assert.Equal(EstadoRetracto.Rechazado, retracto.Estado);
+
+        Assert.Single(emailSender.Enviados);
+        Assert.Contains("rechazado", emailSender.Enviados[0].Asunto, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public async Task ResolverAsync_SolicitudYaResuelta_Falla()
     {
-        var (ctx, retractoService, _, pedidoId) = await CrearPedidoEntregadoAsync();
+        var (ctx, retractoService, _, pedidoId, _) = await CrearPedidoEntregadoAsync();
         await retractoService.SolicitarAsync(UsuarioId, new SolicitarRetractoRequest { PedidoId = pedidoId });
         await retractoService.ResolverAsync(new ResolverRetractoRequest { PedidoId = pedidoId, Aprobar = true });
 
@@ -193,7 +204,7 @@ public class RetractoServiceTests
     [Fact]
     public async Task ResolverAsync_SinSolicitudPrevia_Falla()
     {
-        var (_, retractoService, _, pedidoId) = await CrearPedidoEntregadoAsync();
+        var (_, retractoService, _, pedidoId, _) = await CrearPedidoEntregadoAsync();
 
         var resultado = await retractoService.ResolverAsync(new ResolverRetractoRequest { PedidoId = pedidoId, Aprobar = true });
 

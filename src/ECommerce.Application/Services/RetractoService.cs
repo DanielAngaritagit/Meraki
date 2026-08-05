@@ -4,17 +4,26 @@ using ECommerce.Application.Interfaces;
 using ECommerce.Domain.Entities;
 using ECommerce.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace ECommerce.Application.Services;
 
 public class RetractoService : IRetractoService
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private const string EmisorRazonSocialPorDefecto = "ECommerce B2C S.A.S.";
 
-    public RetractoService(IUnitOfWork unitOfWork)
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IConfiguration _configuration;
+    private readonly IEmailSender _emailSender;
+
+    public RetractoService(IUnitOfWork unitOfWork, IConfiguration configuration, IEmailSender emailSender)
     {
         _unitOfWork = unitOfWork;
+        _configuration = configuration;
+        _emailSender = emailSender;
     }
+
+    private string NombreTienda => _configuration["Facturacion:EmisorRazonSocial"] ?? EmisorRazonSocialPorDefecto;
 
     public async Task<ResultadoOperacion> SolicitarAsync(string usuarioId, SolicitarRetractoRequest request, CancellationToken ct = default)
     {
@@ -52,6 +61,20 @@ public class RetractoService : IRetractoService
 
         await _unitOfWork.DerechosRetracto.AddAsync(retracto, ct);
         await _unitOfWork.SaveChangesAsync(ct);
+
+        var email = await ObtenerEmailUsuarioAsync(usuarioId, ct);
+        if (email is not null)
+        {
+            await _emailSender.EnviarAsync(email, $"Recibimos tu solicitud de retracto — pedido {pedido.NumeroPedido}", PlantillasCorreo.Envolver(
+                NombreTienda,
+                "Solicitud de retracto recibida",
+                $"""
+                <p>Recibimos tu solicitud de derecho de retracto para el pedido <strong>{pedido.NumeroPedido}</strong>.</p>
+                <p>La revisaremos pronto y te avisaremos por aquí en cuanto se resuelva.</p>
+                """
+            ), ct);
+        }
+
         return ResultadoOperacion.Exito(pedido.Id);
     }
 
@@ -104,6 +127,26 @@ public class RetractoService : IRetractoService
 
         _unitOfWork.DerechosRetracto.Update(retracto);
         await _unitOfWork.SaveChangesAsync(ct);
+
+        var email = await ObtenerEmailUsuarioAsync(retracto.Pedido.UsuarioId, ct);
+        if (email is not null)
+        {
+            var (asunto, titulo, mensaje) = request.Aprobar
+                ? ($"Tu retracto para el pedido {retracto.Pedido.NumeroPedido} fue aprobado", "Retracto aprobado",
+                   $"<p>Tu solicitud de retracto para el pedido <strong>{retracto.Pedido.NumeroPedido}</strong> fue aprobada. El pedido queda como reembolsado.</p>")
+                : ($"Tu retracto para el pedido {retracto.Pedido.NumeroPedido} fue rechazado", "Retracto rechazado",
+                   $"<p>Tu solicitud de retracto para el pedido <strong>{retracto.Pedido.NumeroPedido}</strong> fue rechazada.</p>");
+
+            var observacionHtml = string.IsNullOrWhiteSpace(request.Observacion)
+                ? string.Empty
+                : $"<p>Observación: {request.Observacion}</p>";
+
+            await _emailSender.EnviarAsync(email, asunto, PlantillasCorreo.Envolver(NombreTienda, titulo, mensaje + observacionHtml), ct);
+        }
+
         return ResultadoOperacion.Exito(retracto.PedidoId);
     }
+
+    private async Task<string?> ObtenerEmailUsuarioAsync(string usuarioId, CancellationToken ct) =>
+        await _unitOfWork.Usuarios.Query().Where(u => u.Id == usuarioId).Select(u => u.Email).FirstOrDefaultAsync(ct);
 }

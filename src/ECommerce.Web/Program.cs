@@ -2,6 +2,7 @@ using ECommerce.Application.Interfaces;
 using ECommerce.Application.Services;
 using ECommerce.Domain.Entities;
 using ECommerce.Infrastructure.Data;
+using ECommerce.Infrastructure.Email;
 using ECommerce.Infrastructure.Repositories;
 using ECommerce.Web.BackgroundServices;
 using ECommerce.Web.Services;
@@ -44,6 +45,7 @@ builder.Services.AddScoped<IInventarioService, InventarioService>();
 builder.Services.AddScoped<IPedidoService, PedidoService>();
 builder.Services.AddScoped<IFacturaService, FacturaService>();
 builder.Services.AddScoped<IRetractoService, RetractoService>();
+builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddHostedService<ReservaInventarioExpiracionService>();
 
 builder.Services.AddHttpClient();

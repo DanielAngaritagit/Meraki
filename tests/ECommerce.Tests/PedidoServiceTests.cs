@@ -4,6 +4,7 @@ using ECommerce.Domain.Entities;
 using ECommerce.Domain.Enums;
 using ECommerce.Infrastructure.Data;
 using ECommerce.Infrastructure.Repositories;
+using ECommerce.Tests.TestDoubles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Xunit;
@@ -22,7 +23,7 @@ public class PedidoServiceTests
         return new ApplicationDbContext(options);
     }
 
-    private static (ApplicationDbContext ctx, PedidoService service, Producto producto, DireccionEnvio direccion) CrearEscenarioBase(int stock = 10, int cantidadEnCarrito = 2)
+    private static (ApplicationDbContext ctx, PedidoService service, Producto producto, DireccionEnvio direccion, EmailSenderFalso emailSender) CrearEscenarioBase(int stock = 10, int cantidadEnCarrito = 2)
     {
         var ctx = CrearContexto();
 
@@ -69,15 +70,16 @@ public class PedidoServiceTests
         var carritoService = new CarritoService(unitOfWork);
         var inventarioService = new InventarioService(unitOfWork);
         var configuration = new ConfigurationBuilder().Build();
-        var service = new PedidoService(unitOfWork, carritoService, inventarioService, configuration);
+        var emailSender = new EmailSenderFalso();
+        var service = new PedidoService(unitOfWork, carritoService, inventarioService, configuration, emailSender);
 
-        return (ctx, service, producto, direccion);
+        return (ctx, service, producto, direccion, emailSender);
     }
 
     [Fact]
     public async Task ObtenerCheckoutAsync_ConCarritoVacio_DevuelveNull()
     {
-        var (_, service, _, _) = CrearEscenarioBase(cantidadEnCarrito: 0);
+        var (_, service, _, _, _) = CrearEscenarioBase(cantidadEnCarrito: 0);
 
         var checkout = await service.ObtenerCheckoutAsync(UsuarioId);
 
@@ -87,7 +89,7 @@ public class PedidoServiceTests
     [Fact]
     public async Task ObtenerCheckoutAsync_ReservaElStockYArmaElResumen()
     {
-        var (ctx, service, producto, _) = CrearEscenarioBase(stock: 10, cantidadEnCarrito: 3);
+        var (ctx, service, producto, _, _) = CrearEscenarioBase(stock: 10, cantidadEnCarrito: 3);
 
         var checkout = await service.ObtenerCheckoutAsync(UsuarioId);
 
@@ -101,7 +103,7 @@ public class PedidoServiceTests
     [Fact]
     public async Task ConfirmarCompraAsync_ConCarritoVacio_Falla()
     {
-        var (_, service, _, direccion) = CrearEscenarioBase(cantidadEnCarrito: 0);
+        var (_, service, _, direccion, _) = CrearEscenarioBase(cantidadEnCarrito: 0);
 
         var resultado = await service.ConfirmarCompraAsync(UsuarioId, new ConfirmarCheckoutRequest
         {
@@ -115,7 +117,7 @@ public class PedidoServiceTests
     [Fact]
     public async Task ConfirmarCompraAsync_Exitoso_CreaPedidoDescuentaStockYVaciaElCarrito()
     {
-        var (ctx, service, producto, direccion) = CrearEscenarioBase(stock: 10, cantidadEnCarrito: 3);
+        var (ctx, service, producto, direccion, _) = CrearEscenarioBase(stock: 10, cantidadEnCarrito: 3);
         await service.ObtenerCheckoutAsync(UsuarioId); // simula la reserva que se crea al entrar a /Checkout
 
         var resultado = await service.ConfirmarCompraAsync(UsuarioId, new ConfirmarCheckoutRequest
@@ -143,7 +145,7 @@ public class PedidoServiceTests
     [Fact]
     public async Task ConfirmarCompraAsync_SiElStockSeAgotaDespuesDeReservar_NoPermiteLaCompra()
     {
-        var (ctx, service, producto, direccion) = CrearEscenarioBase(stock: 10, cantidadEnCarrito: 3);
+        var (ctx, service, producto, direccion, _) = CrearEscenarioBase(stock: 10, cantidadEnCarrito: 3);
         await service.ObtenerCheckoutAsync(UsuarioId);
 
         // El stock se agota por otra vía justo antes de confirmar (ej. otro pedido lo agotó). El
@@ -167,7 +169,7 @@ public class PedidoServiceTests
     [Fact]
     public async Task CambiarEstadoAsync_TransicionValida_ActualizaEstadoYRegistraHistorial()
     {
-        var (ctx, service, _, direccion) = CrearEscenarioBase(cantidadEnCarrito: 1);
+        var (ctx, service, _, direccion, _) = CrearEscenarioBase(cantidadEnCarrito: 1);
         await service.ObtenerCheckoutAsync(UsuarioId);
         var confirmado = await service.ConfirmarCompraAsync(UsuarioId, new ConfirmarCheckoutRequest { DireccionEnvioId = direccion.Id, MedioPago = "PSE (simulado)" });
 
@@ -187,7 +189,7 @@ public class PedidoServiceTests
     [Fact]
     public async Task CambiarEstadoAsync_TransicionInvalida_Falla()
     {
-        var (_, service, _, direccion) = CrearEscenarioBase(cantidadEnCarrito: 1);
+        var (_, service, _, direccion, _) = CrearEscenarioBase(cantidadEnCarrito: 1);
         await service.ObtenerCheckoutAsync(UsuarioId);
         var confirmado = await service.ConfirmarCompraAsync(UsuarioId, new ConfirmarCheckoutRequest { DireccionEnvioId = direccion.Id, MedioPago = "PSE (simulado)" });
 
@@ -204,7 +206,7 @@ public class PedidoServiceTests
     [Fact]
     public async Task ObtenerDetalleAsync_UsuarioQueNoEsDuenio_DevuelveNullSalvoQueSeaAdmin()
     {
-        var (_, service, _, direccion) = CrearEscenarioBase(cantidadEnCarrito: 1);
+        var (_, service, _, direccion, _) = CrearEscenarioBase(cantidadEnCarrito: 1);
         await service.ObtenerCheckoutAsync(UsuarioId);
         var confirmado = await service.ConfirmarCompraAsync(UsuarioId, new ConfirmarCheckoutRequest { DireccionEnvioId = direccion.Id, MedioPago = "PSE (simulado)" });
 
@@ -218,7 +220,7 @@ public class PedidoServiceTests
     [Fact]
     public async Task CancelarAsync_PedidoPropioCancelable_CambiaEstadoYRestituyeStock()
     {
-        var (ctx, service, producto, direccion) = CrearEscenarioBase(stock: 10, cantidadEnCarrito: 3);
+        var (ctx, service, producto, direccion, _) = CrearEscenarioBase(stock: 10, cantidadEnCarrito: 3);
         await service.ObtenerCheckoutAsync(UsuarioId);
         var confirmado = await service.ConfirmarCompraAsync(UsuarioId, new ConfirmarCheckoutRequest { DireccionEnvioId = direccion.Id, MedioPago = "PSE (simulado)" });
 
@@ -239,7 +241,7 @@ public class PedidoServiceTests
     [Fact]
     public async Task CancelarAsync_PedidoDeOtroUsuario_Falla()
     {
-        var (ctx, service, _, direccion) = CrearEscenarioBase(cantidadEnCarrito: 1);
+        var (ctx, service, _, direccion, _) = CrearEscenarioBase(cantidadEnCarrito: 1);
         await service.ObtenerCheckoutAsync(UsuarioId);
         var confirmado = await service.ConfirmarCompraAsync(UsuarioId, new ConfirmarCheckoutRequest { DireccionEnvioId = direccion.Id, MedioPago = "PSE (simulado)" });
 
@@ -253,7 +255,7 @@ public class PedidoServiceTests
     [Fact]
     public async Task CancelarAsync_PedidoYaEnviado_Falla()
     {
-        var (ctx, service, _, direccion) = CrearEscenarioBase(cantidadEnCarrito: 1);
+        var (ctx, service, _, direccion, _) = CrearEscenarioBase(cantidadEnCarrito: 1);
         await service.ObtenerCheckoutAsync(UsuarioId);
         var confirmado = await service.ConfirmarCompraAsync(UsuarioId, new ConfirmarCheckoutRequest { DireccionEnvioId = direccion.Id, MedioPago = "PSE (simulado)" });
         await service.CambiarEstadoAsync(new CambiarEstadoRequest { PedidoId = confirmado.Id!.Value, NuevoEstado = EstadoPedido.Enviado });
@@ -268,7 +270,7 @@ public class PedidoServiceTests
     [Fact]
     public async Task CambiarEstadoAsync_ACancelado_TambienRestituyeStock()
     {
-        var (ctx, service, producto, direccion) = CrearEscenarioBase(stock: 10, cantidadEnCarrito: 4);
+        var (ctx, service, producto, direccion, _) = CrearEscenarioBase(stock: 10, cantidadEnCarrito: 4);
         await service.ObtenerCheckoutAsync(UsuarioId);
         var confirmado = await service.ConfirmarCompraAsync(UsuarioId, new ConfirmarCheckoutRequest { DireccionEnvioId = direccion.Id, MedioPago = "PSE (simulado)" });
 
@@ -284,5 +286,19 @@ public class PedidoServiceTests
         Assert.True(resultado.Exitoso);
         var productoFinal = await ctx.Productos.FindAsync(producto.Id);
         Assert.Equal(stockTrasComprar + 4, productoFinal!.StockDisponible);
+    }
+
+    [Fact]
+    public async Task ConfirmarCompraAsync_EnviaCorreoDeConfirmacionAlComprador()
+    {
+        var (_, service, _, direccion, emailSender) = CrearEscenarioBase(stock: 10, cantidadEnCarrito: 2);
+        await service.ObtenerCheckoutAsync(UsuarioId);
+
+        var resultado = await service.ConfirmarCompraAsync(UsuarioId, new ConfirmarCheckoutRequest { DireccionEnvioId = direccion.Id, MedioPago = "PSE (simulado)" });
+
+        Assert.True(resultado.Exitoso);
+        Assert.Single(emailSender.Enviados);
+        Assert.Equal("cliente@test.com", emailSender.Enviados[0].Destinatario);
+        Assert.Contains("confirmación", emailSender.Enviados[0].Asunto, StringComparison.OrdinalIgnoreCase);
     }
 }

@@ -85,6 +85,39 @@ formulario (pegar la URL a mano) sigue funcionando igual que siempre.
 En producción, este valor va en `appsettings.Production.json` o como variable de entorno — igual
 que la cadena de conexión, nunca hardcodeado en `appsettings.json`.
 
+## Configurar envío de correos
+
+La app manda correos transaccionales (confirmación de compra, cambios de estado, retracto) en los
+puntos clave del ciclo de un pedido. Mientras no se configure `Correo:SmtpHost`, no se manda nada —
+la app funciona igual, solo queda un aviso en el log ("correo no configurado, se omite el envío").
+
+**Recomendado para pruebas: [Mailtrap](https://mailtrap.io/)** — atrapa los correos en una bandeja
+de pruebas, sin mandarlos a destinatarios reales. Plan gratuito, alcanza de sobra para desarrollo.
+
+1. Crear una cuenta gratis en Mailtrap → Email Testing → copiar el host, puerto, usuario y
+   contraseña del inbox de pruebas.
+2. Configurar:
+   ```bash
+   cd src/ECommerce.Web
+   dotnet user-secrets set "Correo:SmtpHost" "sandbox.smtp.mailtrap.io"
+   dotnet user-secrets set "Correo:SmtpPort" "587"
+   dotnet user-secrets set "Correo:Usuario" "<tu-usuario-de-mailtrap>"
+   dotnet user-secrets set "Correo:Password" "<tu-password-de-mailtrap>"
+   dotnet user-secrets set "Correo:RemitenteEmail" "no-responder@ecommerce-b2c.local"
+   ```
+
+**Alternativa con Gmail** (correos reales, requiere una [contraseña de aplicación](https://myaccount.google.com/apppasswords), no la contraseña normal de la cuenta):
+```bash
+dotnet user-secrets set "Correo:SmtpHost" "smtp.gmail.com"
+dotnet user-secrets set "Correo:SmtpPort" "587"
+dotnet user-secrets set "Correo:Usuario" "tu-correo@gmail.com"
+dotnet user-secrets set "Correo:Password" "<tu-contraseña-de-aplicación>"
+dotnet user-secrets set "Correo:RemitenteEmail" "tu-correo@gmail.com"
+```
+
+`Correo:Password` **nunca** va en `appsettings.json` — solo por `user-secrets` en dev, o variable
+de entorno en producción, mismo criterio que la cadena de conexión.
+
 ## Estado del proyecto
 
 Ciclo completo de compra funcionando de punta a punta:
@@ -96,5 +129,6 @@ Ciclo completo de compra funcionando de punta a punta:
 - **Factura/documento equivalente PDF** — se emite automáticamente al pagar, numeración consecutiva, estructura preliminar DIAN.
 - **Derecho de retracto** (Art. 47, Ley 1480) y **cancelación de pedido** — ambos devuelven el stock al inventario.
 - **Dashboard de ventas** (admin) — ventas totales, ticket promedio, ventas por día y productos más vendidos, con gráficas (Chart.js).
+- **Notificaciones por correo** — confirmación de compra, cambios de estado, cancelación y retracto.
 
-66 tests automatizados en verde. Ver `.claude/HISTORIAL_CONVERSACION.md` (no versionado) para el detalle fase por fase.
+67 tests automatizados en verde. Ver `.claude/HISTORIAL_CONVERSACION.md` (no versionado) para el detalle fase por fase.

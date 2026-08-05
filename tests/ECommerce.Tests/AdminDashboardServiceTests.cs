@@ -4,6 +4,7 @@ using ECommerce.Domain.Entities;
 using ECommerce.Domain.Enums;
 using ECommerce.Infrastructure.Data;
 using ECommerce.Infrastructure.Repositories;
+using ECommerce.Tests.TestDoubles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Xunit;
@@ -50,7 +51,7 @@ public class AdminDashboardServiceTests
         var carritoService = new CarritoService(unitOfWork);
         var inventarioService = new InventarioService(unitOfWork);
         var configuration = new ConfigurationBuilder().Build();
-        var pedidoService = new PedidoService(unitOfWork, carritoService, inventarioService, configuration);
+        var pedidoService = new PedidoService(unitOfWork, carritoService, inventarioService, configuration, new EmailSenderFalso());
         var dashboardService = new AdminDashboardService(unitOfWork);
 
         return (ctx, pedidoService, dashboardService, categoria, marca, direccion);

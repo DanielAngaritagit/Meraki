@@ -31,13 +31,15 @@ public class PedidoService : IPedidoService
     private readonly ICarritoService _carritoService;
     private readonly IInventarioService _inventarioService;
     private readonly IConfiguration _configuration;
+    private readonly IEmailSender _emailSender;
 
-    public PedidoService(IUnitOfWork unitOfWork, ICarritoService carritoService, IInventarioService inventarioService, IConfiguration configuration)
+    public PedidoService(IUnitOfWork unitOfWork, ICarritoService carritoService, IInventarioService inventarioService, IConfiguration configuration, IEmailSender emailSender)
     {
         _unitOfWork = unitOfWork;
         _carritoService = carritoService;
         _inventarioService = inventarioService;
         _configuration = configuration;
+        _emailSender = emailSender;
     }
 
     public async Task<CheckoutViewDto?> ObtenerCheckoutAsync(string usuarioId, CancellationToken ct = default)
@@ -107,6 +109,8 @@ public class PedidoService : IPedidoService
         var carrito = await _carritoService.ObtenerParaUsuarioAsync(usuarioId, ct);
         if (carrito.Items.Count == 0) return ResultadoOperacion.Fallo("Tu carrito está vacío.");
 
+        var usuario = await _unitOfWork.Usuarios.Query().FirstAsync(u => u.Id == usuarioId, ct);
+
         var direccion = await _unitOfWork.DireccionesEnvio.Query()
             .FirstOrDefaultAsync(d => d.Id == request.DireccionEnvioId && d.UsuarioId == usuarioId, ct);
         if (direccion is null) return ResultadoOperacion.Fallo("Selecciona una dirección de envío válida.");
@@ -172,7 +176,7 @@ public class PedidoService : IPedidoService
         AplicarTransicionEnMemoria(pedido, EstadoPedido.PendientePago, "Pago iniciado (simulado).");
         AplicarTransicionEnMemoria(pedido, EstadoPedido.Pagado, "Pago simulado aprobado.");
 
-        pedido.Factura = await ArmarFacturaAsync(usuarioId, subtotal, iva, costoEnvio, request.MedioPago, ct);
+        pedido.Factura = await ArmarFacturaAsync(usuario, subtotal, iva, costoEnvio, request.MedioPago, ct);
 
         await _unitOfWork.Pedidos.AddAsync(pedido, ct);
 
@@ -183,6 +187,17 @@ public class PedidoService : IPedidoService
         foreach (var item in itemsCarrito) _unitOfWork.CarritoItems.Remove(item);
 
         await _unitOfWork.SaveChangesAsync(ct);
+
+        await _emailSender.EnviarAsync(usuario.Email!, $"Confirmación de tu pedido {pedido.NumeroPedido}", PlantillasCorreo.Envolver(
+            NombreTienda,
+            "¡Gracias por tu compra!",
+            $"""
+            <p>Hola {usuario.Nombres},</p>
+            <p>Recibimos tu pedido <strong>{pedido.NumeroPedido}</strong> por un total de <strong>${pedido.Total.ToString("N0")}</strong>.</p>
+            <p>Te avisaremos por aquí cuando tu pedido sea enviado.</p>
+            """
+        ), ct);
+
         return ResultadoOperacion.Exito(pedido.Id);
     }
 
@@ -326,6 +341,22 @@ public class PedidoService : IPedidoService
             await RestituirStockAsync(pedido.Id, ct);
 
         await _unitOfWork.SaveChangesAsync(ct);
+
+        if (request.NuevoEstado is EstadoPedido.Enviado or EstadoPedido.Entregado or EstadoPedido.Cancelado)
+        {
+            var email = await ObtenerEmailUsuarioAsync(pedido.UsuarioId, ct);
+            if (email is not null)
+            {
+                await _emailSender.EnviarAsync(email, $"Tu pedido {pedido.NumeroPedido} cambió de estado", PlantillasCorreo.Envolver(
+                    NombreTienda,
+                    "Actualización de tu pedido",
+                    $"""
+                    <p>Tu pedido <strong>{pedido.NumeroPedido}</strong> ahora está: <strong>{request.NuevoEstado}</strong>.</p>
+                    """
+                ), ct);
+            }
+        }
+
         return ResultadoOperacion.Exito(pedido.Id);
     }
 
@@ -355,6 +386,19 @@ public class PedidoService : IPedidoService
         await RestituirStockAsync(pedido.Id, ct);
 
         await _unitOfWork.SaveChangesAsync(ct);
+
+        var email = await ObtenerEmailUsuarioAsync(usuarioId, ct);
+        if (email is not null)
+        {
+            await _emailSender.EnviarAsync(email, $"Tu pedido {pedido.NumeroPedido} fue cancelado", PlantillasCorreo.Envolver(
+                NombreTienda,
+                "Pedido cancelado",
+                $"""
+                <p>Tu pedido <strong>{pedido.NumeroPedido}</strong> fue cancelado exitosamente. El stock reservado ya fue liberado.</p>
+                """
+            ), ct);
+        }
+
         return ResultadoOperacion.Exito(pedido.Id);
     }
 
@@ -395,13 +439,17 @@ public class PedidoService : IPedidoService
     private decimal ObtenerCostoEnvio() =>
         _configuration.GetValue<decimal?>("Envio:CostoFijo") ?? CostoEnvioPorDefecto;
 
+    private string NombreTienda => _configuration["Facturacion:EmisorRazonSocial"] ?? EmisorRazonSocialPorDefecto;
+
+    private async Task<string?> ObtenerEmailUsuarioAsync(string usuarioId, CancellationToken ct) =>
+        await _unitOfWork.Usuarios.Query().Where(u => u.Id == usuarioId).Select(u => u.Email).FirstOrDefaultAsync(ct);
+
     /// <summary>
     /// Se emite en el mismo momento del pago (dentro del mismo SaveChangesAsync atómico de
     /// ConfirmarCompraAsync) — así en la vida real se factura al momento de la venta, no antes.
     /// </summary>
-    private async Task<FacturaDocumento> ArmarFacturaAsync(string usuarioId, decimal subtotal, decimal iva, decimal costoEnvio, string medioPago, CancellationToken ct)
+    private async Task<FacturaDocumento> ArmarFacturaAsync(ApplicationUser usuario, decimal subtotal, decimal iva, decimal costoEnvio, string medioPago, CancellationToken ct)
     {
-        var usuario = await _unitOfWork.Usuarios.Query().FirstAsync(u => u.Id == usuarioId, ct);
         var prefijo = _configuration["Facturacion:Prefijo"] ?? PrefijoFacturaPorDefecto;
 
         var ultimoConsecutivo = await _unitOfWork.FacturasDocumento.Query()

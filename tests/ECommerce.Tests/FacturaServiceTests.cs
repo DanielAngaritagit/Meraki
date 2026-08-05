@@ -3,6 +3,7 @@ using ECommerce.Application.Services;
 using ECommerce.Domain.Entities;
 using ECommerce.Infrastructure.Data;
 using ECommerce.Infrastructure.Repositories;
+using ECommerce.Tests.TestDoubles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Xunit;
@@ -69,7 +70,7 @@ public class FacturaServiceTests
         var carritoService = new CarritoService(unitOfWork);
         var inventarioService = new InventarioService(unitOfWork);
         var configuration = new ConfigurationBuilder().Build();
-        var pedidoService = new PedidoService(unitOfWork, carritoService, inventarioService, configuration);
+        var pedidoService = new PedidoService(unitOfWork, carritoService, inventarioService, configuration, new EmailSenderFalso());
         var facturaService = new FacturaService(unitOfWork);
 
         return (ctx, pedidoService, facturaService, producto, direccion);
