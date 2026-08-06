@@ -51,7 +51,7 @@ public class AdminDashboardServiceTests
         var carritoService = new CarritoService(unitOfWork);
         var inventarioService = new InventarioService(unitOfWork);
         var configuration = new ConfigurationBuilder().Build();
-        var pedidoService = new PedidoService(unitOfWork, carritoService, inventarioService, configuration, new EmailSenderFalso());
+        var pedidoService = new PedidoService(unitOfWork, carritoService, inventarioService, configuration, new EmailSenderFalso(), new PaymentGatewayFalso());
         var dashboardService = new AdminDashboardService(unitOfWork);
 
         return (ctx, pedidoService, dashboardService, categoria, marca, direccion);
@@ -85,9 +85,11 @@ public class AdminDashboardServiceTests
         await pedidoService.ObtenerCheckoutAsync(UsuarioId);
         var resultado = await pedidoService.ConfirmarCompraAsync(UsuarioId, new ConfirmarCheckoutRequest
         {
-            DireccionEnvioId = direccion.Id,
-            MedioPago = "PSE (simulado)"
-        });
+            DireccionEnvioId = direccion.Id
+        }, "https://localhost/Pagos/Retorno");
+
+        var pedido = await ctx.Pedidos.FindAsync(resultado.Id!.Value);
+        await pedidoService.ProcesarResultadoPagoAsync(pedido!.NumeroPedido, aprobado: true, $"wompi-tx-{resultado.Id}", "CARD");
 
         return resultado.Id!.Value;
     }

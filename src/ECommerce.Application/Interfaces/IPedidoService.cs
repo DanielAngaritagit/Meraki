@@ -9,7 +9,15 @@ public interface IPedidoService
 
     Task<ResultadoOperacion> AgregarDireccionAsync(string usuarioId, DireccionEnvioFormDto dto, CancellationToken ct = default);
 
-    Task<ResultadoOperacion> ConfirmarCompraAsync(string usuarioId, ConfirmarCheckoutRequest request, CancellationToken ct = default);
+    /// <summary>Arma el pedido y lo deja en PendientePago; UrlPago (en el ResultadoOperacion) es a dónde redirigir al comprador para pagar de verdad.</summary>
+    Task<ResultadoOperacion> ConfirmarCompraAsync(string usuarioId, ConfirmarCheckoutRequest request, string urlRetorno, CancellationToken ct = default);
+
+    /// <summary>
+    /// Aplica el resultado real de un pago de Wompi (aprobado o rechazado) a un pedido en PendientePago.
+    /// Idempotente: si el pedido ya no está en PendientePago, no hace nada (evita duplicar efectos
+    /// cuando el webhook y el regreso del navegador llegan los dos).
+    /// </summary>
+    Task<ResultadoOperacion> ProcesarResultadoPagoAsync(string numeroPedido, bool aprobado, string referenciaTransaccion, string? medioPago, CancellationToken ct = default);
 
     Task<IReadOnlyList<PedidoResumenDto>> ObtenerPedidosDeUsuarioAsync(string usuarioId, CancellationToken ct = default);
 

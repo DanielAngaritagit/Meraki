@@ -3,6 +3,7 @@ using ECommerce.Application.Services;
 using ECommerce.Domain.Entities;
 using ECommerce.Infrastructure.Data;
 using ECommerce.Infrastructure.Email;
+using ECommerce.Infrastructure.Payments;
 using ECommerce.Infrastructure.Repositories;
 using ECommerce.Web.BackgroundServices;
 using ECommerce.Web.Services;
@@ -48,6 +49,8 @@ builder.Services.AddScoped<IRetractoService, RetractoService>();
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<IResenaService, ResenaService>();
 builder.Services.AddHostedService<ReservaInventarioExpiracionService>();
+
+builder.Services.AddHttpClient<IPaymentGateway, WompiPaymentGateway>();
 
 builder.Services.AddHttpClient();
 builder.Services.AddScoped<ImagenProductoImportService>();

@@ -51,17 +51,18 @@ public class CheckoutController : Controller
     {
         if (!ModelState.IsValid)
         {
-            TempData["ErrorConfirmar"] = "Selecciona una dirección de envío y un medio de pago.";
+            TempData["ErrorConfirmar"] = "Selecciona una dirección de envío.";
             return RedirectToAction(nameof(Index));
         }
 
-        var resultado = await _pedidoService.ConfirmarCompraAsync(UsuarioId, request, ct);
+        var urlRetorno = Url.Action("Retorno", "Pagos", null, Request.Scheme)!;
+        var resultado = await _pedidoService.ConfirmarCompraAsync(UsuarioId, request, urlRetorno, ct);
         if (!resultado.Exitoso)
         {
             TempData["ErrorConfirmar"] = resultado.MensajeError;
             return RedirectToAction(nameof(Index));
         }
 
-        return RedirectToAction("Confirmacion", "Pedidos", new { id = resultado.Id });
+        return Redirect(resultado.UrlPago!);
     }
 }

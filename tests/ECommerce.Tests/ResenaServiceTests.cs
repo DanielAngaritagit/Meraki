@@ -70,10 +70,12 @@ public class ResenaServiceTests
             var carritoService = new CarritoService(unitOfWork);
             var inventarioService = new InventarioService(unitOfWork);
             var configuration = new ConfigurationBuilder().Build();
-            var pedidoService = new PedidoService(unitOfWork, carritoService, inventarioService, configuration, new EmailSenderFalso());
+            var pedidoService = new PedidoService(unitOfWork, carritoService, inventarioService, configuration, new EmailSenderFalso(), new PaymentGatewayFalso());
 
             await pedidoService.ObtenerCheckoutAsync(UsuarioId);
-            await pedidoService.ConfirmarCompraAsync(UsuarioId, new ConfirmarCheckoutRequest { DireccionEnvioId = direccion.Id, MedioPago = "PSE (simulado)" });
+            var resultado = await pedidoService.ConfirmarCompraAsync(UsuarioId, new ConfirmarCheckoutRequest { DireccionEnvioId = direccion.Id }, "https://localhost/Pagos/Retorno");
+            var pedidoCreado = await ctx.Pedidos.FindAsync(resultado.Id!.Value);
+            await pedidoService.ProcesarResultadoPagoAsync(pedidoCreado!.NumeroPedido, aprobado: true, $"wompi-tx-{resultado.Id}", "CARD");
         }
 
         return (ctx, resenaService, producto);

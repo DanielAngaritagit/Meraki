@@ -32,14 +32,16 @@ public class PedidoService : IPedidoService
     private readonly IInventarioService _inventarioService;
     private readonly IConfiguration _configuration;
     private readonly IEmailSender _emailSender;
+    private readonly IPaymentGateway _paymentGateway;
 
-    public PedidoService(IUnitOfWork unitOfWork, ICarritoService carritoService, IInventarioService inventarioService, IConfiguration configuration, IEmailSender emailSender)
+    public PedidoService(IUnitOfWork unitOfWork, ICarritoService carritoService, IInventarioService inventarioService, IConfiguration configuration, IEmailSender emailSender, IPaymentGateway paymentGateway)
     {
         _unitOfWork = unitOfWork;
         _carritoService = carritoService;
         _inventarioService = inventarioService;
         _configuration = configuration;
         _emailSender = emailSender;
+        _paymentGateway = paymentGateway;
     }
 
     public async Task<CheckoutViewDto?> ObtenerCheckoutAsync(string usuarioId, CancellationToken ct = default)
@@ -104,12 +106,10 @@ public class PedidoService : IPedidoService
         return ResultadoOperacion.Exito(direccion.Id);
     }
 
-    public async Task<ResultadoOperacion> ConfirmarCompraAsync(string usuarioId, ConfirmarCheckoutRequest request, CancellationToken ct = default)
+    public async Task<ResultadoOperacion> ConfirmarCompraAsync(string usuarioId, ConfirmarCheckoutRequest request, string urlRetorno, CancellationToken ct = default)
     {
         var carrito = await _carritoService.ObtenerParaUsuarioAsync(usuarioId, ct);
         if (carrito.Items.Count == 0) return ResultadoOperacion.Fallo("Tu carrito está vacío.");
-
-        var usuario = await _unitOfWork.Usuarios.Query().FirstAsync(u => u.Id == usuarioId, ct);
 
         var direccion = await _unitOfWork.DireccionesEnvio.Query()
             .FirstOrDefaultAsync(d => d.Id == request.DireccionEnvioId && d.UsuarioId == usuarioId, ct);
@@ -135,7 +135,6 @@ public class PedidoService : IPedidoService
             UsuarioId = usuarioId,
             Estado = EstadoPedido.Creado,
             DireccionEnvioId = direccion.Id,
-            MedioPago = request.MedioPago,
             FechaCreacion = DateTime.UtcNow,
             FechaActualizacion = DateTime.UtcNow
         };
@@ -170,13 +169,10 @@ public class PedidoService : IPedidoService
         pedido.CostoEnvio = costoEnvio;
         pedido.Total = subtotal + iva + costoEnvio;
 
-        // El pago simulado siempre aprueba: se registran las dos transiciones en el mismo request,
-        // para que el historial quede consistente con pedidos que en el futuro sí usen una pasarela
-        // asíncrona real (que sí tardaría entre Creado y Pagado).
-        AplicarTransicionEnMemoria(pedido, EstadoPedido.PendientePago, "Pago iniciado (simulado).");
-        AplicarTransicionEnMemoria(pedido, EstadoPedido.Pagado, "Pago simulado aprobado.");
-
-        pedido.Factura = await ArmarFacturaAsync(usuario, subtotal, iva, costoEnvio, request.MedioPago, ct);
+        // Antes el pago simulado siempre aprobaba y se hacía la doble transición Creado->Pagado en el
+        // mismo request. Con una pasarela real solo llegamos hasta PendientePago acá — la transición a
+        // Pagado (o a Cancelado si Wompi rechaza) llega después, disparada por ProcesarResultadoPagoAsync.
+        AplicarTransicionEnMemoria(pedido, EstadoPedido.PendientePago, "Pago iniciado con Wompi.");
 
         await _unitOfWork.Pedidos.AddAsync(pedido, ct);
 
@@ -188,15 +184,60 @@ public class PedidoService : IPedidoService
 
         await _unitOfWork.SaveChangesAsync(ct);
 
-        await _emailSender.EnviarAsync(usuario.Email!, $"Confirmación de tu pedido {pedido.NumeroPedido}", PlantillasCorreo.Envolver(
-            NombreTienda,
-            "¡Gracias por tu compra!",
-            $"""
-            <p>Hola {usuario.Nombres},</p>
-            <p>Recibimos tu pedido <strong>{pedido.NumeroPedido}</strong> por un total de <strong>${pedido.Total.ToString("N0")}</strong>.</p>
-            <p>Te avisaremos por aquí cuando tu pedido sea enviado.</p>
-            """
-        ), ct);
+        var urlPago = _paymentGateway.ConstruirUrlPago(pedido.NumeroPedido, pedido.Total, urlRetorno);
+
+        return ResultadoOperacion.ExitoConPago(pedido.Id, urlPago);
+    }
+
+    public async Task<ResultadoOperacion> ProcesarResultadoPagoAsync(string numeroPedido, bool aprobado, string referenciaTransaccion, string? medioPago, CancellationToken ct = default)
+    {
+        var pedido = await _unitOfWork.Pedidos.Query().FirstOrDefaultAsync(p => p.NumeroPedido == numeroPedido, ct);
+        if (pedido is null) return ResultadoOperacion.Fallo("El pedido no existe.");
+
+        // Idempotente a propósito: el webhook y el regreso del navegador pueden llegar los dos.
+        if (pedido.Estado != EstadoPedido.PendientePago) return ResultadoOperacion.Exito(pedido.Id);
+
+        var anterior = pedido.Estado;
+        pedido.Estado = aprobado ? EstadoPedido.Pagado : EstadoPedido.Cancelado;
+        pedido.ReferenciaPago = referenciaTransaccion;
+        if (aprobado) pedido.MedioPago = medioPago;
+        pedido.FechaActualizacion = DateTime.UtcNow;
+        _unitOfWork.Pedidos.Update(pedido);
+
+        await _unitOfWork.PedidoEstadoHistorial.AddAsync(new PedidoEstadoHistorial
+        {
+            PedidoId = pedido.Id,
+            EstadoAnterior = anterior,
+            EstadoNuevo = pedido.Estado,
+            Fecha = DateTime.UtcNow,
+            Observacion = aprobado ? "Pago aprobado por Wompi." : "Pago rechazado por Wompi."
+        }, ct);
+
+        var usuario = await _unitOfWork.Usuarios.Query().FirstAsync(u => u.Id == pedido.UsuarioId, ct);
+
+        if (aprobado)
+        {
+            pedido.Factura = await ArmarFacturaAsync(usuario, pedido.Subtotal, pedido.IVA, pedido.CostoEnvio, medioPago ?? "Wompi", ct);
+        }
+        else
+        {
+            await RestituirStockAsync(pedido.Id, ct);
+        }
+
+        await _unitOfWork.SaveChangesAsync(ct);
+
+        if (aprobado)
+        {
+            await _emailSender.EnviarAsync(usuario.Email!, $"Confirmación de tu pedido {pedido.NumeroPedido}", PlantillasCorreo.Envolver(
+                NombreTienda,
+                "¡Gracias por tu compra!",
+                $"""
+                <p>Hola {usuario.Nombres},</p>
+                <p>Recibimos tu pedido <strong>{pedido.NumeroPedido}</strong> por un total de <strong>${pedido.Total.ToString("N0")}</strong>.</p>
+                <p>Te avisaremos por aquí cuando tu pedido sea enviado.</p>
+                """
+            ), ct);
+        }
 
         return ResultadoOperacion.Exito(pedido.Id);
     }

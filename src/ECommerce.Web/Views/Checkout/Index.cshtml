@@ -81,16 +81,11 @@ else
             }
 
             <div class="mb-4">
-                <label class="form-label" for="medio-pago">Medio de pago</label>
-                <select class="form-select" id="medio-pago" name="MedioPago" style="max-width:320px;">
-                    <option value="Tarjeta de crédito (simulado)">Tarjeta de crédito (simulado)</option>
-                    <option value="PSE (simulado)">PSE (simulado)</option>
-                </select>
-                <p class="text-muted small mt-1">Pago simulado — no se procesa ningún cobro real.</p>
+                <p class="text-muted small mb-0">Al confirmar, te llevamos a Wompi para pagar con tarjeta, PSE, Nequi u otros medios disponibles.</p>
             </div>
 
             <button type="submit" class="btn btn-primary btn-lg" @(Model.Direcciones.Count == 0 || !string.IsNullOrWhiteSpace(Model.ErrorReserva) ? "disabled" : "")>
-                Confirmar y pagar
+                Pagar con Wompi
             </button>
         </form>
 

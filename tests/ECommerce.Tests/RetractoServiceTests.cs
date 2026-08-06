@@ -67,17 +67,18 @@ public class RetractoServiceTests
         var carritoService = new CarritoService(unitOfWork);
         var inventarioService = new InventarioService(unitOfWork);
         var configuration = new ConfigurationBuilder().Build();
-        var pedidoService = new PedidoService(unitOfWork, carritoService, inventarioService, configuration, new EmailSenderFalso());
+        var pedidoService = new PedidoService(unitOfWork, carritoService, inventarioService, configuration, new EmailSenderFalso(), new PaymentGatewayFalso());
         var emailSender = new EmailSenderFalso();
         var retractoService = new RetractoService(unitOfWork, configuration, emailSender);
 
         await pedidoService.ObtenerCheckoutAsync(UsuarioId);
         var confirmado = await pedidoService.ConfirmarCompraAsync(UsuarioId, new ConfirmarCheckoutRequest
         {
-            DireccionEnvioId = direccion.Id,
-            MedioPago = "PSE (simulado)"
-        });
+            DireccionEnvioId = direccion.Id
+        }, "https://localhost/Pagos/Retorno");
         var pedidoId = confirmado.Id!.Value;
+        var pedidoCreado = await ctx.Pedidos.FindAsync(pedidoId);
+        await pedidoService.ProcesarResultadoPagoAsync(pedidoCreado!.NumeroPedido, aprobado: true, $"wompi-tx-{pedidoId}", "CARD");
 
         await pedidoService.CambiarEstadoAsync(new CambiarEstadoRequest { PedidoId = pedidoId, NuevoEstado = EstadoPedido.Enviado });
         await pedidoService.CambiarEstadoAsync(new CambiarEstadoRequest { PedidoId = pedidoId, NuevoEstado = EstadoPedido.Entregado });
