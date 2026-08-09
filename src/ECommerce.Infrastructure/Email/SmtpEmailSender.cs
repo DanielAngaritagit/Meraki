@@ -32,7 +32,7 @@ public class SmtpEmailSender : IEmailSender
             var puerto = _configuration.GetValue<int?>("Correo:SmtpPort") ?? 587;
             var usuario = _configuration["Correo:Usuario"] ?? string.Empty;
             var password = _configuration["Correo:Password"] ?? string.Empty;
-            var remitenteNombre = _configuration["Correo:RemitenteNombre"] ?? "ECommerce B2C";
+            var remitenteNombre = _configuration["Correo:RemitenteNombre"] ?? "Deliany";
             var remitenteEmail = _configuration["Correo:RemitenteEmail"] ?? usuario;
             var usarSsl = _configuration.GetValue<bool?>("Correo:UsarSsl") ?? true;
 

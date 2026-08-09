@@ -10,7 +10,7 @@ namespace ECommerce.Application.Services;
 
 public class RetractoService : IRetractoService
 {
-    private const string EmisorRazonSocialPorDefecto = "ECommerce B2C S.A.S.";
+    private const string EmisorRazonSocialPorDefecto = "Deliany S.A.S.";
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly IConfiguration _configuration;

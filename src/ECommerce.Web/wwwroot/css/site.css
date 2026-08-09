@@ -1,3 +1,86 @@
+/* ===== Marca Deliany ===== */
+:root {
+  --brand-orange: #F5821F;      /* naranja vivo de la carta — solo para FONDOS (botones, navbar, badges) */
+  --brand-orange-dark: #A8530F; /* naranja oscurecido — para texto/enlaces sobre blanco (cumple WCAG AA, ~4.6:1) */
+  --brand-black: #171310;       /* negro cálido de la carta — navbar, footer */
+
+  /* Bootstrap 5.3 expone casi todo por variables CSS: remapear estas alcanza la mayoría de componentes. */
+  --bs-primary: var(--brand-orange);
+  --bs-primary-rgb: 245, 130, 31;
+  --bs-link-color: var(--brand-orange-dark);
+  --bs-link-color-rgb: 168, 83, 15;
+  --bs-link-hover-color: var(--brand-orange);
+  --bs-link-hover-color-rgb: 245, 130, 31;
+  --bs-dark: var(--brand-black);
+  --bs-dark-rgb: 23, 19, 16;
+}
+
+/* Bootstrap "hornea" el fondo/texto de .btn-primary como hex literal en sus propias variables
+   locales (--bs-btn-bg, --bs-btn-color, etc.) al compilar — NO los deriva de --bs-primary en tiempo
+   de ejecución. Remapear --bs-primary arriba no le pega a los botones sólidos; hay que sobreescribir
+   esas variables locales directamente (mismo mecanismo ya usado abajo para .btn-outline-primary). */
+.btn-primary {
+  --bs-btn-color: var(--brand-black);
+  --bs-btn-bg: var(--brand-orange);
+  --bs-btn-border-color: var(--brand-orange);
+  --bs-btn-hover-color: var(--brand-black);
+  --bs-btn-hover-bg: #d9720f;
+  --bs-btn-hover-border-color: #d9720f;
+  --bs-btn-active-color: var(--brand-black);
+  --bs-btn-active-bg: #c2670e;
+  --bs-btn-active-border-color: #c2670e;
+  --bs-btn-disabled-bg: var(--brand-orange);
+  --bs-btn-disabled-border-color: var(--brand-orange);
+}
+
+/* .text-bg-primary/.badge.bg-primary sí son utilidades basadas en var(--bs-primary), así que el
+   fondo ya sale naranja solo con el remap de arriba — pero el texto también viene fijo en blanco. */
+.text-bg-primary,
+.badge.bg-primary,
+.btn-check:checked + .btn-outline-primary,
+.btn-outline-primary:hover,
+.btn-outline-primary:active {
+  color: var(--brand-black) !important;
+}
+
+/* .btn-outline-primary en reposo pinta su texto con --bs-primary (naranja vivo) sobre fondo blanco:
+   mismo problema de contraste, se usa la variante oscurecida en su lugar. */
+.btn-outline-primary {
+  --bs-btn-color: var(--brand-orange-dark);
+  --bs-btn-border-color: var(--brand-orange-dark);
+  --bs-btn-hover-bg: var(--brand-orange);
+  --bs-btn-hover-border-color: var(--brand-orange);
+}
+
+.navbar-deliany {
+  background-color: var(--brand-black);
+}
+.navbar-deliany .navbar-brand,
+.navbar-deliany .nav-link,
+.navbar-deliany .navbar-toggler-icon {
+  color: #fff;
+}
+.navbar-deliany .nav-link:hover,
+.navbar-deliany .nav-link:focus {
+  color: var(--brand-orange);
+}
+.navbar-deliany .navbar-toggler {
+  border-color: rgba(255, 255, 255, 0.4);
+}
+.navbar-deliany .navbar-toggler-icon {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(255,255,255,0.85)' stroke-width='2' stroke-linecap='round' stroke-miterlimit='10' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+}
+
+footer.footer {
+  background-color: var(--brand-black);
+  color: rgba(255, 255, 255, 0.75) !important;
+  border-color: rgba(255, 255, 255, 0.15) !important; /* Bootstrap aplica .border-top con !important */
+}
+footer.footer a {
+  color: var(--brand-orange);
+}
+/* ===== Fin marca Deliany ===== */
+
 html {
   font-size: 14px;
 }
@@ -9,7 +92,7 @@ html {
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem var(--brand-orange);
 }
 
 html {

@@ -12,7 +12,7 @@ public class PedidoService : IPedidoService
 {
     private const int MinutosReserva = 15;
     private const decimal CostoEnvioPorDefecto = 12000m;
-    private const string EmisorRazonSocialPorDefecto = "ECommerce B2C S.A.S.";
+    private const string EmisorRazonSocialPorDefecto = "Deliany S.A.S.";
     private const string EmisorNITPorDefecto = "900123456-7";
     private const string PrefijoFacturaPorDefecto = "FE";
 

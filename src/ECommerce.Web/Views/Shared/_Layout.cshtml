@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
-    <title>@ViewData["Title"] - ECommerce.Web</title>
+    <title>@ViewData["Title"] - Deliany</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -13,9 +13,9 @@
 </head>
 <body data-authenticated="@(User.Identity?.IsAuthenticated == true ? "true" : "false")">
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-deliany box-shadow mb-3">
             <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Catalogo" asp-action="Index">ECommerce.Web</a>
+                <a class="navbar-brand fw-bold" asp-area="" asp-controller="Catalogo" asp-action="Index">Deliany</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
                         aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
@@ -23,21 +23,21 @@
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Catalogo" asp-action="Index">Catálogo</a>
+                            <a class="nav-link" asp-area="" asp-controller="Catalogo" asp-action="Index">Catálogo</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacidad</a>
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Privacy">Privacidad</a>
                         </li>
                         @if (User.IsInRole("Admin"))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark fw-semibold" asp-controller="AdminProductos" asp-action="Index">Panel Admin</a>
+                                <a class="nav-link fw-semibold" asp-controller="AdminProductos" asp-action="Index">Panel Admin</a>
                             </li>
                         }
                     </ul>
                     <ul class="navbar-nav align-items-sm-center gap-sm-2">
                         <li class="nav-item">
-                            <a class="nav-link text-dark position-relative" asp-controller="Carrito" asp-action="Index">
+                            <a class="nav-link position-relative" asp-controller="Carrito" asp-action="Index">
                                 Carrito
                                 <span id="carrito-contador" class="badge rounded-pill text-bg-primary" style="display:none;">0</span>
                             </a>
@@ -45,24 +45,24 @@
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Pedidos" asp-action="Index">Mis pedidos</a>
+                                <a class="nav-link" asp-controller="Pedidos" asp-action="Index">Mis pedidos</a>
                             </li>
                             <li class="nav-item">
-                                <span class="nav-link text-dark">Hola, @User.Identity!.Name</span>
+                                <span class="nav-link">Hola, @User.Identity!.Name</span>
                             </li>
                             <li class="nav-item">
                                 <form asp-controller="Cuenta" asp-action="Logout" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-link nav-link text-dark p-0 border-0">Cerrar sesión</button>
+                                    <button type="submit" class="btn btn-link nav-link p-0 border-0">Cerrar sesión</button>
                                 </form>
                             </li>
                         }
                         else
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Cuenta" asp-action="Login">Iniciar sesión</a>
+                                <a class="nav-link" asp-controller="Cuenta" asp-action="Login">Iniciar sesión</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Cuenta" asp-action="Registro">Registrarse</a>
+                                <a class="nav-link" asp-controller="Cuenta" asp-action="Registro">Registrarse</a>
                             </li>
                         }
                     </ul>
@@ -78,7 +78,7 @@
 
     <footer class="border-top footer text-muted">
         <div class="container">
-            &copy; 2026 - ECommerce.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            &copy; 2026 - Deliany - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacidad</a>
         </div>
     </footer>
 
