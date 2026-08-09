@@ -64,18 +64,8 @@
 
         <div class="card bg-light border-0 mb-3">
             <div class="card-body">
-                <h2 class="h6 text-uppercase text-muted">Desglose de precio (Ley 1480)</h2>
-                <div class="d-flex justify-content-between">
-                    <span>Precio base</span>
-                    <span>$@Model.PrecioBase.ToString("N0", copFormat)</span>
-                </div>
-                <div class="d-flex justify-content-between">
-                    <span>IVA (@Model.PorcentajeIVA.ToString("0.##")%)</span>
-                    <span>$@Model.ValorIVA.ToString("N0", copFormat)</span>
-                </div>
-                <hr />
                 <div class="d-flex justify-content-between fs-5 fw-bold">
-                    <span>Total a pagar</span>
+                    <span>Precio</span>
                     <span>$@Model.PrecioConIVA.ToString("N0", copFormat)</span>
                 </div>
                 <p class="text-muted small mb-0 mt-2">El costo de envío se calcula por separado en el checkout.</p>
