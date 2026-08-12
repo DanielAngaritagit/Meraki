@@ -1,73 +1,68 @@
-/* ===== Marca Deliany ===== */
+/* ===== Marca Meraki Shop ===== */
 :root {
-  --brand-orange: #F5821F;      /* naranja vivo de la carta — solo para FONDOS (botones, navbar, badges) */
-  --brand-orange-dark: #A8530F; /* naranja oscurecido — para texto/enlaces sobre blanco (cumple WCAG AA, ~4.6:1) */
-  --brand-black: #171310;       /* negro cálido de la carta — navbar, footer */
+  --brand-black: #1A1A1A;        /* negro neutro — botones, navbar, footer, texto/enlaces */
+  --brand-black-hover: #333333;  /* estado hover de botones sólidos */
+  --brand-black-active: #000000; /* estado presionado */
+  --brand-gray-hover: #555555;   /* hover de enlaces de texto sobre blanco */
 
-  /* Bootstrap 5.3 expone casi todo por variables CSS: remapear estas alcanza la mayoría de componentes. */
-  --bs-primary: var(--brand-orange);
-  --bs-primary-rgb: 245, 130, 31;
-  --bs-link-color: var(--brand-orange-dark);
-  --bs-link-color-rgb: 168, 83, 15;
-  --bs-link-hover-color: var(--brand-orange);
-  --bs-link-hover-color-rgb: 245, 130, 31;
+  /* Bootstrap 5.3 expone casi todo por variables CSS: remapear estas alcanza la mayoría de componentes.
+     Negro sobre blanco (y blanco sobre negro) da el contraste máximo posible (~19:1) — a diferencia del
+     naranja de Deliany, acá NO hace falta una variante "oscurecida" aparte para texto vs. fondo: el mismo
+     negro funciona para los dos casos. */
+  --bs-primary: var(--brand-black);
+  --bs-primary-rgb: 26, 26, 26;
+  --bs-link-color: var(--brand-black);
+  --bs-link-color-rgb: 26, 26, 26;
+  --bs-link-hover-color: var(--brand-gray-hover);
+  --bs-link-hover-color-rgb: 85, 85, 85;
   --bs-dark: var(--brand-black);
-  --bs-dark-rgb: 23, 19, 16;
+  --bs-dark-rgb: 26, 26, 26;
 }
 
-/* Bootstrap "hornea" el fondo/texto de .btn-primary como hex literal en sus propias variables
-   locales (--bs-btn-bg, --bs-btn-color, etc.) al compilar — NO los deriva de --bs-primary en tiempo
-   de ejecución. Remapear --bs-primary arriba no le pega a los botones sólidos; hay que sobreescribir
-   esas variables locales directamente (mismo mecanismo ya usado abajo para .btn-outline-primary). */
+/* Bootstrap "hornea" el fondo de .btn-primary como hex literal en sus propias variables locales
+   (--bs-btn-bg, etc.) al compilar — NO lo deriva de --bs-primary en tiempo de ejecución. Remapear
+   --bs-primary arriba no le pega a los botones sólidos; hay que sobreescribir esas variables locales
+   directamente. El texto blanco por defecto de Bootstrap ya es correcto sobre este negro, no hace
+   falta tocar --bs-btn-color como sí hubo que hacer con el naranja de Deliany. */
 .btn-primary {
-  --bs-btn-color: var(--brand-black);
-  --bs-btn-bg: var(--brand-orange);
-  --bs-btn-border-color: var(--brand-orange);
-  --bs-btn-hover-color: var(--brand-black);
-  --bs-btn-hover-bg: #d9720f;
-  --bs-btn-hover-border-color: #d9720f;
-  --bs-btn-active-color: var(--brand-black);
-  --bs-btn-active-bg: #c2670e;
-  --bs-btn-active-border-color: #c2670e;
-  --bs-btn-disabled-bg: var(--brand-orange);
-  --bs-btn-disabled-border-color: var(--brand-orange);
+  --bs-btn-bg: var(--brand-black);
+  --bs-btn-border-color: var(--brand-black);
+  --bs-btn-hover-bg: var(--brand-black-hover);
+  --bs-btn-hover-border-color: var(--brand-black-hover);
+  --bs-btn-active-bg: var(--brand-black-active);
+  --bs-btn-active-border-color: var(--brand-black-active);
+  --bs-btn-disabled-bg: var(--brand-black);
+  --bs-btn-disabled-border-color: var(--brand-black);
 }
 
-/* .text-bg-primary/.badge.bg-primary sí son utilidades basadas en var(--bs-primary), así que el
-   fondo ya sale naranja solo con el remap de arriba — pero el texto también viene fijo en blanco. */
-.text-bg-primary,
-.badge.bg-primary,
-.btn-check:checked + .btn-outline-primary,
-.btn-outline-primary:hover,
-.btn-outline-primary:active {
-  color: var(--brand-black) !important;
-}
-
-/* .btn-outline-primary en reposo pinta su texto con --bs-primary (naranja vivo) sobre fondo blanco:
-   mismo problema de contraste, se usa la variante oscurecida en su lugar. */
+/* .btn-outline-primary también hornea su color en local vars (--bs-btn-color, etc.) */
 .btn-outline-primary {
-  --bs-btn-color: var(--brand-orange-dark);
-  --bs-btn-border-color: var(--brand-orange-dark);
-  --bs-btn-hover-bg: var(--brand-orange);
-  --bs-btn-hover-border-color: var(--brand-orange);
+  --bs-btn-color: var(--brand-black);
+  --bs-btn-border-color: var(--brand-black);
+  --bs-btn-hover-bg: var(--brand-black);
+  --bs-btn-hover-border-color: var(--brand-black);
+  --bs-btn-active-bg: var(--brand-black-active);
+  --bs-btn-active-border-color: var(--brand-black-active);
+  --bs-btn-disabled-color: var(--brand-black);
+  --bs-btn-disabled-border-color: var(--brand-black);
 }
 
-.navbar-deliany {
+.navbar-meraki {
   background-color: var(--brand-black);
 }
-.navbar-deliany .navbar-brand,
-.navbar-deliany .nav-link,
-.navbar-deliany .navbar-toggler-icon {
+.navbar-meraki .navbar-brand,
+.navbar-meraki .nav-link,
+.navbar-meraki .navbar-toggler-icon {
   color: #fff;
 }
-.navbar-deliany .nav-link:hover,
-.navbar-deliany .nav-link:focus {
-  color: var(--brand-orange);
+.navbar-meraki .nav-link:hover,
+.navbar-meraki .nav-link:focus {
+  color: rgba(255, 255, 255, 0.7);
 }
-.navbar-deliany .navbar-toggler {
+.navbar-meraki .navbar-toggler {
   border-color: rgba(255, 255, 255, 0.4);
 }
-.navbar-deliany .navbar-toggler-icon {
+.navbar-meraki .navbar-toggler-icon {
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(255,255,255,0.85)' stroke-width='2' stroke-linecap='round' stroke-miterlimit='10' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
 }
 
@@ -77,9 +72,9 @@ footer.footer {
   border-color: rgba(255, 255, 255, 0.15) !important; /* Bootstrap aplica .border-top con !important */
 }
 footer.footer a {
-  color: var(--brand-orange);
+  color: #fff;
 }
-/* ===== Fin marca Deliany ===== */
+/* ===== Fin marca Meraki Shop ===== */
 
 html {
   font-size: 14px;
@@ -92,7 +87,7 @@ html {
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem var(--brand-orange);
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem var(--brand-black);
 }
 
 html {

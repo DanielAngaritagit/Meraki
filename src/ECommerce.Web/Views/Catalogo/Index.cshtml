@@ -26,6 +26,17 @@
             </div>
 
             <div class="mb-3">
+                <label for="filtro-marca" class="form-label">Marca</label>
+                <select class="form-select" id="filtro-marca" name="MarcaId">
+                    <option value="">Todas</option>
+                    @foreach (var m in Model.Marcas)
+                    {
+                        <option value="@m.Id" selected="@(Model.Filtro.MarcaId == m.Id)">@m.Nombre</option>
+                    }
+                </select>
+            </div>
+
+            <div class="mb-3">
                 <label class="form-label">Precio</label>
                 <div class="d-flex gap-2">
                     <input type="number" min="0" step="1000" class="form-control" id="filtro-precio-min"
