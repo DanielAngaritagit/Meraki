@@ -132,3 +132,6 @@ Ciclo completo de compra funcionando de punta a punta:
 - **Notificaciones por correo** — confirmación de compra, cambios de estado, cancelación y retracto.
 
 67 tests automatizados en verde. Ver `.claude/HISTORIAL_CONVERSACION.md` (no versionado) para el detalle fase por fase.
+
+
+Imagen del proyecto:<img width="1901" height="865" alt="image" src="https://github.com/user-attachments/assets/50f6f523-928d-4f3c-b6fd-3aaf2ce742ae" />
