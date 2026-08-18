@@ -32,6 +32,15 @@ function ConvertFrom-SecureStringPlano($secureString) {
     finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
 }
 
+function Update-SessionPath {
+    # Un programa recién instalado por winget actualiza el PATH del registro, pero esta terminal ya
+    # cargó el suyo al abrir — sin esto, "dotnet"/"psql" seguirían sin encontrarse en esta misma sesión
+    # aunque la instalación haya sido exitosa.
+    $machinePath = [System.Environment]::GetEnvironmentVariable("Path", "Machine")
+    $userPath = [System.Environment]::GetEnvironmentVariable("Path", "User")
+    $env:Path = "$machinePath;$userPath"
+}
+
 Write-Host "===================================================" -ForegroundColor DarkGray
 Write-Host "  Instalador guiado — ecommerce-b2c (Meraki Shop)" -ForegroundColor White
 Write-Host "===================================================" -ForegroundColor DarkGray
@@ -48,6 +57,21 @@ $esAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIden
 if (-not $esAdmin) {
     Write-Advertencia "No estás corriendo esta terminal como Administrador. Si la instalación de .NET o PostgreSQL falla más abajo, cierra esto y vuelve a intentar con 'Ejecutar como administrador'."
 }
+
+# ============================================================
+# Paso 0 — winget (lo que este script usa para instalar todo lo demás)
+# ============================================================
+Write-Paso "Verificando winget (gestor de paquetes de Windows)..."
+$winget = Get-Command winget -ErrorAction SilentlyContinue
+if (-not $winget) {
+    Write-ErrorPropio "No se encontró 'winget' en este equipo — sin él, este script no puede instalar .NET ni PostgreSQL automáticamente."
+    Write-Host "Viene incluido en 'App Installer', instalable gratis desde la Microsoft Store:" -ForegroundColor Yellow
+    Write-Host "  https://apps.microsoft.com/detail/9nblggh4nns1" -ForegroundColor Yellow
+    Write-Host "También suele venir de fábrica en Windows 11 y en Windows 10 actualizado. Instálalo y vuelve a correr este script." -ForegroundColor Yellow
+    Write-Host "(Alternativa: instala .NET SDK 10 y PostgreSQL a mano siguiendo INSTALACION.md, sección 1, y vuelve a correr el script — detecta lo que ya esté instalado y salta esos pasos.)" -ForegroundColor Yellow
+    exit 1
+}
+Write-Ok "winget disponible."
 
 # ============================================================
 # Paso 1 — .NET SDK 10
@@ -69,8 +93,17 @@ try {
 if (-not $dotnetOk) {
     Write-Paso "Instalando .NET SDK 10 con winget (puede tardar unos minutos)..."
     winget install --id Microsoft.DotNet.SDK.10 --silent --accept-package-agreements --accept-source-agreements
-    Write-Advertencia "Puede que haga falta cerrar y volver a abrir esta terminal para que 'dotnet' quede disponible en el PATH."
-    Read-Host "Presiona Enter cuando 'dotnet --version' funcione en una terminal nueva (o Ctrl+C para salir y reintentar luego)" | Out-Null
+
+    Update-SessionPath
+    $version = (dotnet --version 2>$null)
+    if ($version -like "10.*") {
+        Write-Ok ".NET SDK $version instalado y disponible."
+        $dotnetOk = $true
+    } else {
+        Write-Advertencia "Se instaló, pero esta terminal todavía no lo reconoce en el PATH."
+        Read-Host "Cierra esta ventana, abre una terminal nueva, entra de nuevo a la carpeta del proyecto y vuelve a correr Instalar.bat (Enter para salir)" | Out-Null
+        exit 0
+    }
 }
 
 # ============================================================
@@ -99,6 +132,7 @@ if ($psql) {
     winget install --id PostgreSQL.PostgreSQL.18 --silent --accept-package-agreements --accept-source-agreements
     Write-Host "Si se abrió un asistente de instalación, complétalo dejando el puerto en 5432 y anota la contraseña que le pongas al usuario 'postgres' — la vas a necesitar en el siguiente paso." -ForegroundColor Yellow
     Read-Host "Presiona Enter cuando la instalación de PostgreSQL haya terminado" | Out-Null
+    Update-SessionPath
     $psql = Find-Psql
     if (-not $psql) {
         Write-ErrorPropio "No se encontró psql.exe después de instalar. Instálalo manualmente desde https://www.postgresql.org/download/ y vuelve a correr este script."
