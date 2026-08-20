@@ -9,6 +9,15 @@ RUN dotnet publish src/ECommerce.Web/ECommerce.Web.csproj -c Release -o /app/pub
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
+
+# QuestPDF (factura en PDF) usa SkiaSharp por debajo, que necesita estas librerías nativas del
+# sistema — sin ellas, generar un PDF aborta el proceso a nivel nativo (SIGABRT / exit 134) en vez
+# de lanzar una excepción .NET normal, porque la imagen base de ASP.NET no las trae por defecto.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libfontconfig1 \
+    libfreetype6 \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=build /app/publicado .
 
 ENV ASPNETCORE_ENVIRONMENT=Production
