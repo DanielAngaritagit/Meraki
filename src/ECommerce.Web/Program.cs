@@ -66,7 +66,15 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    await db.Database.MigrateAsync();
+
+    // En "Testing" el WebApplicationFactory de los tests de integración registra el DbContext sobre
+    // el proveedor InMemory, que no soporta migraciones relacionales — se crea el esquema directo
+    // del modelo en su lugar. Fuera de "Testing" (Development/Production) el flujo real sigue igual.
+    if (app.Environment.IsEnvironment("Testing"))
+        await db.Database.EnsureCreatedAsync();
+    else
+        await db.Database.MigrateAsync();
+
     await DataSeeder.SeedAsync(db);
 
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
@@ -103,3 +111,7 @@ app.MapControllerRoute(
 
 
 app.Run();
+
+// Marcador requerido por WebApplicationFactory<Program> para los tests de integración —
+// con top-level statements la clase Program es interna por defecto y no es accesible desde fuera.
+public partial class Program { }

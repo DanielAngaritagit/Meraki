@@ -38,12 +38,21 @@ file sealed class ConfiguracionFalsa : IConfiguration
     }
 }
 
+/// <summary>Simula que Wompi no responde (timeout, DNS caído, etc.) lanzando la excepción que HttpClient
+/// lanzaría en ese caso, para probar que ConsultarTransaccionAsync la atrapa en vez de propagarla.</summary>
+file sealed class HttpMessageHandlerQueFalla : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        => throw new HttpRequestException("Simulación de fallo de red hacia Wompi.");
+}
+
 public class WompiPaymentGatewayTests
 {
-    private static WompiPaymentGateway CrearGateway(Dictionary<string, string?> configValues)
+    private static WompiPaymentGateway CrearGateway(Dictionary<string, string?> configValues, HttpMessageHandler? handler = null)
     {
         var configuration = new ConfiguracionFalsa(configValues);
-        return new WompiPaymentGateway(new HttpClient(), configuration, NullLogger<WompiPaymentGateway>.Instance);
+        var httpClient = handler is null ? new HttpClient() : new HttpClient(handler);
+        return new WompiPaymentGateway(httpClient, configuration, NullLogger<WompiPaymentGateway>.Instance);
     }
 
     [Fact]
@@ -92,5 +101,17 @@ public class WompiPaymentGatewayTests
         var valores = new[] { "1234-1610641025-49201", "APPROVED", "4490000" };
 
         Assert.False(gateway.ValidarFirmaEvento("checksum-invalido", valores, 1530291411));
+    }
+
+    [Fact]
+    public async Task ConsultarTransaccionAsync_AnteFalloDeRed_DevuelveNullSinPropagarLaExcepcion()
+    {
+        var gateway = CrearGateway(
+            new Dictionary<string, string?> { ["Wompi:ApiBaseUrl"] = "https://sandbox.wompi.co/v1" },
+            new HttpMessageHandlerQueFalla());
+
+        var resultado = await gateway.ConsultarTransaccionAsync("txn-inexistente-o-con-timeout");
+
+        Assert.Null(resultado);
     }
 }

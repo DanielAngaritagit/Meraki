@@ -215,6 +215,56 @@ public class PedidoServiceTests
         Assert.False(resultado.Exitoso);
     }
 
+    // CB-001: caso puntual del catálogo de transiciones prohibidas — Entregado no admite volver a Cancelado.
+    [Fact]
+    public async Task CambiarEstadoAsync_DeEntregadoACancelado_EsRechazado()
+    {
+        var (ctx, service, _, direccion, _, _) = CrearEscenarioBase(cantidadEnCarrito: 1);
+        await service.ObtenerCheckoutAsync(UsuarioId);
+        var confirmado = await ConfirmarYPagarAsync(ctx, service, UsuarioId, new ConfirmarCheckoutRequest { DireccionEnvioId = direccion.Id });
+        await service.CambiarEstadoAsync(new CambiarEstadoRequest { PedidoId = confirmado.Id!.Value, NuevoEstado = EstadoPedido.Enviado });
+        await service.CambiarEstadoAsync(new CambiarEstadoRequest { PedidoId = confirmado.Id!.Value, NuevoEstado = EstadoPedido.Entregado });
+
+        var resultado = await service.CambiarEstadoAsync(new CambiarEstadoRequest
+        {
+            PedidoId = confirmado.Id!.Value,
+            NuevoEstado = EstadoPedido.Cancelado
+        });
+
+        Assert.False(resultado.Exitoso);
+        var pedidoFinal = await ctx.Pedidos.FindAsync(confirmado.Id!.Value);
+        Assert.Equal(EstadoPedido.Entregado, pedidoFinal!.Estado);
+    }
+
+    // CB-004: los tres estados terminales (Cancelado, Reembolsado, Entregado) no admiten ninguna
+    // transición de salida — TransicionesPermitidas los mapea a un arreglo vacío. Reembolsado solo
+    // se alcanza hoy vía RetractoService (no vía CambiarEstadoAsync), así que se fuerza directo en
+    // el contexto para probar la máquina de estados igual.
+    [Theory]
+    [InlineData(EstadoPedido.Cancelado)]
+    [InlineData(EstadoPedido.Reembolsado)]
+    [InlineData(EstadoPedido.Entregado)]
+    public async Task CambiarEstadoAsync_DesdeEstadoTerminal_NoPermiteNingunaTransicion(EstadoPedido estadoTerminal)
+    {
+        var (ctx, service, _, direccion, _, _) = CrearEscenarioBase(cantidadEnCarrito: 1);
+        await service.ObtenerCheckoutAsync(UsuarioId);
+        var confirmado = await ConfirmarYPagarAsync(ctx, service, UsuarioId, new ConfirmarCheckoutRequest { DireccionEnvioId = direccion.Id });
+
+        var pedido = await ctx.Pedidos.FindAsync(confirmado.Id!.Value);
+        pedido!.Estado = estadoTerminal;
+        await ctx.SaveChangesAsync();
+
+        var resultado = await service.CambiarEstadoAsync(new CambiarEstadoRequest
+        {
+            PedidoId = confirmado.Id!.Value,
+            NuevoEstado = EstadoPedido.PendientePago
+        });
+
+        Assert.False(resultado.Exitoso);
+        var pedidoFinal = await ctx.Pedidos.FindAsync(confirmado.Id!.Value);
+        Assert.Equal(estadoTerminal, pedidoFinal!.Estado);
+    }
+
     [Fact]
     public async Task ObtenerDetalleAsync_UsuarioQueNoEsDuenio_DevuelveNullSalvoQueSeaAdmin()
     {

@@ -119,6 +119,51 @@ public class RetractoServiceTests
         Assert.Equal(0, await ctx.DerechosRetracto.CountAsync());
     }
 
+    /// <summary>Encuentra, por aproximaciones sucesivas, una fecha de entrega tal que
+    /// <c>PlazoRetractoCalculator.CalcularFechaLimite(entrega)</c> caiga exactamente en <paramref name="objetivo"/>.
+    /// El cálculo salta fines de semana en pasos de día completo, así que no es una resta directa de
+    /// 5 días — converge en 1-2 iteraciones sin importar en qué día de la semana caiga "ahora".</summary>
+    private static DateTime EntregaParaQueElLimiteCaigaEn(DateTime objetivo)
+    {
+        var entrega = objetivo.AddDays(-7);
+        for (var intento = 0; intento < 5; intento++)
+        {
+            var limiteActual = ECommerce.Application.Common.PlazoRetractoCalculator.CalcularFechaLimite(entrega);
+            var diferencia = objetivo - limiteActual;
+            if (diferencia == TimeSpan.Zero) break;
+            entrega = entrega.Add(diferencia);
+        }
+        return entrega;
+    }
+
+    // CB-012: el corte es "> fechaLimite", no ">=" — justo antes del límite todavía se puede solicitar,
+    // justo después ya no. Se ubica la entrega de forma que el límite calculado caiga a ±3s de "ahora".
+    [Fact]
+    public async Task SolicitarAsync_JustoAntesDelLimite_Acepta()
+    {
+        var (ctx, retractoService, _, pedidoId, _) = await CrearPedidoEntregadoAsync();
+        var entregaHistorial = await ctx.PedidoEstadoHistorial.FirstAsync(h => h.PedidoId == pedidoId && h.EstadoNuevo == EstadoPedido.Entregado);
+        entregaHistorial.Fecha = EntregaParaQueElLimiteCaigaEn(DateTime.UtcNow.AddSeconds(3));
+        await ctx.SaveChangesAsync();
+
+        var resultado = await retractoService.SolicitarAsync(UsuarioId, new SolicitarRetractoRequest { PedidoId = pedidoId });
+
+        Assert.True(resultado.Exitoso);
+    }
+
+    [Fact]
+    public async Task SolicitarAsync_JustoDespuesDelLimite_Rechaza()
+    {
+        var (ctx, retractoService, _, pedidoId, _) = await CrearPedidoEntregadoAsync();
+        var entregaHistorial = await ctx.PedidoEstadoHistorial.FirstAsync(h => h.PedidoId == pedidoId && h.EstadoNuevo == EstadoPedido.Entregado);
+        entregaHistorial.Fecha = EntregaParaQueElLimiteCaigaEn(DateTime.UtcNow.AddSeconds(-3));
+        await ctx.SaveChangesAsync();
+
+        var resultado = await retractoService.SolicitarAsync(UsuarioId, new SolicitarRetractoRequest { PedidoId = pedidoId });
+
+        Assert.False(resultado.Exitoso);
+    }
+
     [Fact]
     public async Task SolicitarAsync_SiYaExisteUnaSolicitud_Falla()
     {
