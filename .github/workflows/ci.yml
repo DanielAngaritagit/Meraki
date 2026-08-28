@@ -1,0 +1,35 @@
+name: CI - ECommerce
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del codigo
+        uses: actions/checkout@v5
+
+      - name: Instalar el SDK de .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # QuestPDF (factura en PDF) usa SkiaSharp, que necesita estas librerias nativas.
+      # Sin ellas, los tests que generan un PDF abortan a nivel nativo (exit 134) en vez
+      # de fallar como un test normal. Es la misma dependencia que instala el Dockerfile.
+      - name: Instalar librerias nativas para QuestPDF
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libfontconfig1 libfreetype6
+
+      - name: Restaurar dependencias
+        run: dotnet restore ECommerce.slnx
+
+      - name: Compilar en Release
+        run: dotnet build ECommerce.slnx --configuration Release --no-restore
+
+      - name: Ejecutar pruebas
+        run: dotnet test ECommerce.slnx --configuration Release --no-build --verbosity normal
