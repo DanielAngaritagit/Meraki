@@ -56,6 +56,9 @@ builder.Services.AddHttpClient<IPaymentGateway, WompiPaymentGateway>();
 builder.Services.AddHttpClient();
 builder.Services.AddScoped<ImagenProductoImportService>();
 
+builder.Services.Configure<AnthropicSettings>(builder.Configuration.GetSection("Anthropic"));
+builder.Services.AddScoped<ChatAssistantService>();
+
 // Los fetch() de carrito.js mandan el token en este header (no hay <form> de por medio en esas
 // llamadas), en vez del campo oculto que usa el binding por defecto.
 builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");

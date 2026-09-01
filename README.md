@@ -118,6 +118,23 @@ dotnet user-secrets set "Correo:RemitenteEmail" "tu-correo@gmail.com"
 `Correo:Password` **nunca** va en `appsettings.json` — solo por `user-secrets` en dev, o variable
 de entorno en producción, mismo criterio que la cadena de conexión.
 
+## Asistente de compras (chat con IA)
+
+El botón flotante de la esquina inferior derecha es un asistente de compras real (Claude/Anthropic,
+con *tool use*): busca en el catálogo, consulta stock/precio real y el estado de los pedidos de quien
+esté logueado — nunca inventa precios ni stock, todo pasa por `IProductoService`/`IPedidoService`, las
+mismas fuentes que usa el resto del sitio. Sin configurar la API key, el chat sigue apareciendo pero
+responde "todavía no está configurado" en vez de fallar.
+
+```bash
+cd src/ECommerce.Web
+dotnet user-secrets set "Anthropic:ApiKey" "sk-ant-..."
+```
+
+La key se consigue en [console.anthropic.com](https://console.anthropic.com) (API Keys → Create Key;
+hay que agregar un método de pago, se cobra por uso). En producción va como variable de entorno
+`Anthropic__ApiKey`, nunca en `appsettings.json`.
+
 ## Estado del proyecto
 
 Ciclo completo de compra funcionando de punta a punta:
@@ -130,6 +147,7 @@ Ciclo completo de compra funcionando de punta a punta:
 - **Derecho de retracto** (Art. 47, Ley 1480) y **cancelación de pedido** — ambos devuelven el stock al inventario.
 - **Dashboard de ventas** (admin) — ventas totales, ticket promedio, ventas por día y productos más vendidos, con gráficas (Chart.js).
 - **Notificaciones por correo** — confirmación de compra, cambios de estado, cancelación y retracto.
+- **Asistente de compras con IA** (Claude + tool use) — busca productos, consulta precio/stock/pedidos reales.
 
 67 tests automatizados en verde. Ver `.claude/HISTORIAL_CONVERSACION.md` (no versionado) para el detalle fase por fase.
 
