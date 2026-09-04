@@ -61,15 +61,21 @@ public class CuentaController : Controller
     {
         if (!ModelState.IsValid) return View(model);
 
-        var resultado = await _signInManager.PasswordSignInAsync(model.Email, model.Password, model.RememberMe, lockoutOnFailure: false);
+        var resultado = await _signInManager.PasswordSignInAsync(model.Email, model.Password, model.RememberMe, lockoutOnFailure: true);
 
-        if (!resultado.Succeeded)
+        if (resultado.Succeeded)
         {
-            ModelState.AddModelError(string.Empty, "Correo o contraseña incorrectos.");
+            return RedirigirDespuesDeAuth(model.ReturnUrl);
+        }
+
+        if (resultado.IsLockedOut)
+        {
+            ModelState.AddModelError(string.Empty, "Tu cuenta fue bloqueada temporalmente por varios intentos fallidos. Intenta de nuevo más tarde.");
             return View(model);
         }
 
-        return RedirigirDespuesDeAuth(model.ReturnUrl);
+        ModelState.AddModelError(string.Empty, "Correo o contraseña incorrectos.");
+        return View(model);
     }
 
     [HttpPost]

@@ -2,10 +2,12 @@ using System.Security.Claims;
 using ECommerce.Web.Models;
 using ECommerce.Web.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace ECommerce.Web.Controllers;
 
 [AutoValidateAntiforgeryToken]
+[EnableRateLimiting("chat")]
 [Route("api/chat")]
 public class ChatController(ChatAssistantService chatAssistantService) : Controller
 {

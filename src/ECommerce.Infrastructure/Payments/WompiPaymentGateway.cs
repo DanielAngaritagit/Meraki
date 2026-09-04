@@ -87,6 +87,12 @@ public class WompiPaymentGateway : IPaymentGateway
         var eventsSecret = _configuration["Wompi:EventsSecret"] ?? string.Empty;
         var cadena = string.Concat(valoresEnOrden) + timestamp + eventsSecret;
         var checksumCalculado = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(cadena)));
-        return string.Equals(checksumCalculado, checksumRecibido, StringComparison.OrdinalIgnoreCase);
+
+        // Comparación en tiempo constante: evita que un atacante infiera bytes del checksum
+        // válido midiendo cuánto tarda la respuesta según hasta qué carácter coincide.
+        var calculadoBytes = Encoding.UTF8.GetBytes(checksumCalculado);
+        var recibidoBytes = Encoding.UTF8.GetBytes(checksumRecibido.ToLowerInvariant());
+        return calculadoBytes.Length == recibidoBytes.Length
+            && CryptographicOperations.FixedTimeEquals(calculadoBytes, recibidoBytes);
     }
 }

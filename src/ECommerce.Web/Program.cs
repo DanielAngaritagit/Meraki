@@ -8,7 +8,9 @@ using ECommerce.Infrastructure.Repositories;
 using ECommerce.Web.BackgroundServices;
 using ECommerce.Web.Services;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -63,6 +65,26 @@ builder.Services.AddScoped<ChatAssistantService>();
 // llamadas), en vez del campo oculto que usa el binding por defecto.
 builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
 
+// Limita el chat a la IA para que un mismo cliente no pueda saturar la API de Anthropic
+// (y su costo) ni usar el endpoint como vector de denegación de servicio.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("chat", httpContext =>
+    {
+        var clave = httpContext.User.Identity?.IsAuthenticated == true
+            ? httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "anonimo"
+            : httpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocido";
+
+        return RateLimitPartition.GetFixedWindowLimiter(clave, _ => new FixedWindowRateLimiterOptions
+        {
+            Window = TimeSpan.FromMinutes(1),
+            PermitLimit = 10,
+            QueueLimit = 0,
+        });
+    });
+});
+
 var app = builder.Build();
 
 // Aplica migraciones pendientes y carga el seed data mínimo al iniciar (solo Fase 0 / desarrollo).
@@ -104,6 +126,7 @@ app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapStaticAssets();
 
