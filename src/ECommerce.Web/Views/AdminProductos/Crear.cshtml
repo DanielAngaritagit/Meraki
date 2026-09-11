@@ -40,7 +40,8 @@
                 <input asp-for="ImagenUrl" class="form-control" placeholder="https://..." />
                 <span asp-validation-for="ImagenUrl" class="text-danger small"></span>
                 <div class="d-flex flex-wrap gap-2 mt-2" id="imagen-importar-botones"
-                     data-google-client-id="@ViewBag.GoogleClientId">
+                     data-google-client-id="@ViewBag.GoogleClientId"
+                     data-microsoft-client-id="@ViewBag.MicrosoftClientId">
                     <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-google-photos"
                             disabled="@(string.IsNullOrEmpty((string)ViewBag.GoogleClientId))"
                             title="@(string.IsNullOrEmpty((string)ViewBag.GoogleClientId) ? "Selector de Google no configurado" : "")">
@@ -50,6 +51,11 @@
                             disabled="@(string.IsNullOrEmpty((string)ViewBag.GoogleClientId))"
                             title="@(string.IsNullOrEmpty((string)ViewBag.GoogleClientId) ? "Selector de Google no configurado" : "")">
                         Google Drive
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-onedrive"
+                            disabled="@(string.IsNullOrEmpty((string)ViewBag.MicrosoftClientId))"
+                            title="@(string.IsNullOrEmpty((string)ViewBag.MicrosoftClientId) ? "Selector de OneDrive no configurado" : "")">
+                        OneDrive
                     </button>
                     <span class="text-muted small align-self-center" id="imagen-importar-estado"></span>
                 </div>

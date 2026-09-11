@@ -4,6 +4,7 @@
     var MAX_INTENTOS_POLLING = 90; // ~3 minutos a 2s por intento
 
     var googleClientId = '';
+    var microsoftClientId = '';
 
     function tokenCsrf() {
         var meta = document.querySelector('meta[name="csrf-token"]');
@@ -39,7 +40,7 @@
     }
 
     function habilitarBotones(habilitar) {
-        ['btn-google-photos', 'btn-google-drive'].forEach(function (id) {
+        ['btn-google-photos', 'btn-google-drive', 'btn-onedrive'].forEach(function (id) {
             var btn = document.getElementById(id);
             if (btn && !btn.hasAttribute('data-no-configurado')) btn.disabled = !habilitar;
         });
@@ -201,22 +202,67 @@
             .catch(manejarError);
     }
 
+    // --- OneDrive (picker v7.2 — Microsoft dejó de actualizarlo a favor de v8, pero sigue
+    // funcionando y es muchísimo más simple de integrar: sin postMessage ni MSAL) ---
+
+    function abrirOneDrive() {
+        habilitarBotones(false);
+        setEstado('Abriendo OneDrive...');
+
+        cargarScript('https://js.live.net/v7.2/OneDrive.js')
+            .then(function () {
+                OneDrive.open({
+                    clientId: microsoftClientId,
+                    action: 'download',
+                    multiSelect: false,
+                    advanced: {
+                        filter: 'photo,.jpg,.jpeg,.png,.gif,.webp',
+                        redirectUri: window.location.origin + '/onedrive-redirect.html'
+                    },
+                    success: function (response) {
+                        var archivo = response && response.value && response.value[0];
+                        var downloadUrl = archivo && archivo['@microsoft.graph.downloadUrl'];
+                        if (!downloadUrl) {
+                            habilitarBotones(true);
+                            setEstado('No se pudo obtener la URL de descarga del archivo elegido.', true);
+                            return;
+                        }
+                        setEstado('Descargando desde OneDrive...');
+                        postJson('/Admin/Productos/ImagenOneDrive', { downloadUrl: downloadUrl })
+                            .then(aplicarResultadoImagen)
+                            .catch(manejarError);
+                    },
+                    cancel: function () {
+                        habilitarBotones(true);
+                        setEstado('');
+                    },
+                    error: manejarError
+                });
+            })
+            .catch(manejarError);
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         var contenedor = document.getElementById('imagen-importar-botones');
         if (!contenedor) return;
 
         googleClientId = contenedor.getAttribute('data-google-client-id') || '';
+        microsoftClientId = contenedor.getAttribute('data-microsoft-client-id') || '';
 
         var inputUrl = document.getElementById('ImagenUrl');
         if (inputUrl) inputUrl.addEventListener('input', actualizarPreview);
 
         var btnPhotos = document.getElementById('btn-google-photos');
         var btnDrive = document.getElementById('btn-google-drive');
+        var btnOneDrive = document.getElementById('btn-onedrive');
 
         if (btnPhotos && !btnPhotos.disabled) btnPhotos.addEventListener('click', abrirGooglePhotos);
         else if (btnPhotos) btnPhotos.setAttribute('data-no-configurado', 'true');
 
         if (btnDrive && !btnDrive.disabled) btnDrive.addEventListener('click', abrirGoogleDrive);
         else if (btnDrive) btnDrive.setAttribute('data-no-configurado', 'true');
+
+        if (btnOneDrive && !btnOneDrive.disabled) btnOneDrive.addEventListener('click', abrirOneDrive);
+        else if (btnOneDrive) btnOneDrive.setAttribute('data-no-configurado', 'true');
     });
 })();
