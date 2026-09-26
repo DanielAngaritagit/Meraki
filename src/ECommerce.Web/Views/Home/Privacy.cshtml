@@ -1,6 +1,165 @@
-﻿@{
-    ViewData["Title"] = "Privacy Policy";
+@{
+    ViewData["Title"] = "Política de Tratamiento de Datos Personales";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<div class="card">
+    <div class="card-body p-4">
+        <h1 class="h3 mb-1">Política de Tratamiento de Datos Personales</h1>
+        <p class="text-muted">Meraki Shop — Versión 1.0. Última actualización: @DateTime.Now.Year.</p>
+
+        <div class="alert alert-warning small">
+            <strong>Nota para quien complete este documento:</strong> los datos entre corchetes
+            (<code>[RAZÓN SOCIAL]</code>, <code>[NIT]</code>, <code>[DIRECCIÓN]</code>, <code>[CIUDAD]</code>,
+            <code>[CORREO DE CONTACTO]</code>) son marcadores de posición. Deben reemplazarse por los datos
+            reales de la persona natural o jurídica que opera Meraki Shop antes de publicar esta política en
+            producción — sin esos datos, el aviso no es exigible ni identifica a un responsable real ante la
+            Superintendencia de Industria y Comercio (SIC).
+        </div>
+
+        <p>
+            En cumplimiento de la <strong>Ley 1581 de 2012</strong>, su decreto reglamentario (hoy compilado en el
+            <strong>Decreto Único Reglamentario 1074 de 2015</strong>, Título 2, Capítulo 25) y demás normas
+            concordantes sobre protección de datos personales en Colombia (régimen conocido como
+            <em>Habeas Data</em>), <strong>[RAZÓN SOCIAL]</strong>, identificada con NIT <strong>[NIT]</strong>,
+            con domicilio en <strong>[CIUDAD, COLOMBIA]</strong> (en adelante, "Meraki Shop"), en calidad de
+            <strong>Responsable del Tratamiento</strong>, informa a los titulares de datos personales (clientes,
+            visitantes registrados y usuarios del sitio) la presente política.
+        </p>
+
+        <h2 class="h5 mt-4">1. Datos personales que se recolectan</h2>
+        <ul>
+            <li><strong>Datos de identificación:</strong> nombres, apellidos, tipo y número de documento de identidad.</li>
+            <li><strong>Datos de contacto:</strong> correo electrónico, número de teléfono, dirección de envío.</li>
+            <li><strong>Datos de la cuenta:</strong> usuario, contraseña (almacenada siempre cifrada, nunca en texto plano), historial de sesiones.</li>
+            <li><strong>Datos transaccionales:</strong> productos comprados, valor y fecha de los pedidos, estado de envío, facturas electrónicas.</li>
+            <li>
+                <strong>Datos de pago:</strong> Meraki Shop <u>no almacena números de tarjeta ni códigos de seguridad</u>.
+                El pago se procesa directamente por la pasarela <strong>Wompi</strong>, bajo su propio esquema de
+                cumplimiento PCI-DSS; Meraki Shop solo recibe la confirmación del resultado de la transacción.
+            </li>
+            <li><strong>Reseñas y opiniones</strong> que el titular publique voluntariamente sobre productos.</li>
+            <li><strong>Conversaciones con el asistente virtual (chat con IA)</strong> del catálogo, cuando el titular decide usarlo.</li>
+            <li><strong>Datos técnicos de navegación:</strong> cookies estrictamente necesarias para mantener la sesión iniciada (ver sección 6).</li>
+        </ul>
+
+        <h2 class="h5 mt-4">2. Finalidades del tratamiento</h2>
+        <ul>
+            <li>Gestionar la creación y administración de la cuenta de usuario.</li>
+            <li>Procesar, confirmar y dar seguimiento a los pedidos, pagos, envíos y devoluciones.</li>
+            <li>Expedir la factura electrónica correspondiente ante la DIAN.</li>
+            <li>Atender solicitudes, peticiones, quejas y reclamos (PQR) del titular.</li>
+            <li>Prevenir el fraude y proteger la seguridad de la plataforma (por ejemplo, bloqueo temporal tras varios intentos fallidos de inicio de sesión).</li>
+            <li>Responder consultas a través del asistente virtual con IA, usando únicamente información general de productos, disponibilidad de inventario y estado de pedidos del propio titular — nunca los datos de pago ni contraseñas.</li>
+            <li>Enviar comunicaciones asociadas al servicio (confirmaciones, facturas, cambios de estado del pedido).</li>
+            <li>Cumplir obligaciones legales, contables, tributarias y de defensa del consumidor.</li>
+        </ul>
+        <p>
+            Cualquier finalidad adicional de tipo comercial o publicitario (por ejemplo, envío de promociones)
+            solo se activará si el titular otorga una autorización expresa y separada, y podrá revocarla en
+            cualquier momento sin afectar el uso del resto del servicio.
+        </p>
+
+        <h2 class="h5 mt-4">3. Derechos del titular</h2>
+        <p>Conforme al artículo 8 de la Ley 1581 de 2012, el titular de los datos tiene derecho a:</p>
+        <ul>
+            <li>Conocer, actualizar y rectificar sus datos personales.</li>
+            <li>Solicitar prueba de la autorización otorgada para el tratamiento de sus datos.</li>
+            <li>Ser informado, previa solicitud, sobre el uso que se ha dado a sus datos personales.</li>
+            <li>Presentar quejas ante la Superintendencia de Industria y Comercio (SIC) por infracciones a la ley.</li>
+            <li>Revocar la autorización y/o solicitar la supresión del dato, cuando no exista un deber legal o contractual que obligue a conservarlo (por ejemplo, la conservación de facturas por el término que exige la ley tributaria).</li>
+            <li>Acceder de forma gratuita a sus datos personales.</li>
+        </ul>
+
+        <h2 class="h5 mt-4">4. Procedimiento para consultas y reclamos</h2>
+        <p>
+            El titular puede ejercer sus derechos escribiendo a <strong>[CORREO DE CONTACTO]</strong>, indicando su
+            nombre completo, documento de identidad y una descripción clara de la solicitud. Los términos de
+            respuesta son los que establece la ley:
+        </p>
+        <ul>
+            <li><strong>Consultas:</strong> se atienden en un plazo máximo de diez (10) días hábiles, prorrogable cinco (5) días hábiles más si se informa el motivo de la demora.</li>
+            <li><strong>Reclamos:</strong> se atienden en un plazo máximo de quince (15) días hábiles, prorrogable ocho (8) días hábiles más si se informa el motivo de la demora.</li>
+        </ul>
+
+        <h2 class="h5 mt-4">5. Encargados del tratamiento y transferencia de datos</h2>
+        <p>
+            Para poder prestar el servicio, Meraki Shop comparte datos personales con los siguientes
+            <strong>Encargados del Tratamiento</strong> (terceros que procesan datos por cuenta y bajo instrucción
+            de Meraki Shop, nunca para fines propios):
+        </p>
+        <ul>
+            <li><strong>Wompi</strong> — procesamiento del pago.</li>
+            <li><strong>Proveedor de infraestructura en la nube</strong> (hosting y base de datos) — alojamiento técnico de la plataforma.</li>
+            <li><strong>Proveedor de correo electrónico (SMTP)</strong> — envío de notificaciones transaccionales.</li>
+            <li><strong>Anthropic</strong> — proveedor del modelo de inteligencia artificial que responde en el chat del catálogo.</li>
+        </ul>
+        <p>
+            Algunos de estos proveedores pueden procesar datos en servidores ubicados fuera de Colombia. En esos
+            casos, la transferencia internacional se realiza conforme al artículo 26 de la Ley 1581 de 2012,
+            verificando que el país de destino ofrezca un nivel adecuado de protección de datos o mediante las
+            garantías contractuales correspondientes.
+        </p>
+
+        <h2 class="h5 mt-4">6. Cookies</h2>
+        <p>
+            El sitio usa únicamente una cookie de sesión, estrictamente necesaria para mantener al usuario
+            autenticado (marcada como <code>HttpOnly</code> y <code>SameSite</code>, no accesible desde JavaScript).
+            No se usan cookies de rastreo publicitario ni de analítica de terceros.
+        </p>
+
+        <h2 class="h5 mt-4">7. Menores de edad</h2>
+        <p>
+            Meraki Shop no dirige sus servicios a menores de edad. Si un menor de edad requiere realizar una
+            compra, esta debe hacerse a través de sus padres, representantes legales o tutores, quienes actuarán
+            como titulares de la cuenta y responsables de la transacción.
+        </p>
+
+        <h2 class="h5 mt-4">8. Cumplimiento internacional (si Meraki Shop llega a operar fuera de Colombia)</h2>
+        <p>
+            Meraki Shop se rige hoy por la ley colombiana. Si el negocio crece y empieza a atender clientes
+            ubicados en otros países, el criterio determinante para saber qué ley adicional aplica no es dónde
+            está la empresa, sino <strong>dónde está el titular de los datos</strong>. Las normas extranjeras más
+            relevantes a vigilar son:
+        </p>
+        <ul>
+            <li>
+                <strong>Reglamento General de Protección de Datos (RGPD/GDPR — Unión Europea):</strong> aplica de
+                forma extraterritorial (artículo 3) a cualquier empresa, esté donde esté, que ofrezca bienes o
+                servicios a personas ubicadas en la UE. Exige, entre otras cosas: una base legal clara para cada
+                tratamiento, notificar una violación de datos a la autoridad de control en un plazo de
+                <strong>72 horas</strong> (mucho más estricto que el "en el menor tiempo posible" de la ley
+                colombiana), y derechos reforzados como la portabilidad y el "derecho al olvido".
+            </li>
+            <li>
+                <strong>Ley de Privacidad del Consumidor de California (CCPA/CPRA — Estados Unidos):</strong>
+                aplica si se atiende a residentes de California y se superan ciertos umbrales de ingresos o
+                volumen de datos. Exige, entre otras cosas, un enlace visible de "No vender ni compartir mi
+                información personal" y el derecho a solicitar su eliminación.
+            </li>
+            <li>
+                <strong>Ley General de Protección de Datos (LGPD — Brasil, Ley 13.709/2018):</strong> con una
+                estructura muy similar a la Ley 1581 de 2012 colombiana, es la norma más probable a considerar si
+                la expansión se da hacia otros países de Latinoamérica.
+            </li>
+        </ul>
+        <p>
+            Mientras Meraki Shop no ofrezca sus servicios de forma dirigida a personas en esas jurisdicciones,
+            estas normas no resultan aplicables. Antes de empezar a operar en un nuevo país, se revisará esta
+            política para incorporar las obligaciones adicionales que correspondan.
+        </p>
+
+        <h2 class="h5 mt-4">9. Vigencia y modificaciones</h2>
+        <p>
+            Esta política rige desde su publicación y permanecerá vigente mientras exista una base de datos con
+            información personal. Meraki Shop podrá modificarla para reflejar cambios normativos o del servicio;
+            los cambios sustanciales se comunicarán a través del sitio.
+        </p>
+
+        <h2 class="h5 mt-4">10. Autoridad de control</h2>
+        <p class="mb-0">
+            El titular puede acudir a la <strong>Superintendencia de Industria y Comercio (SIC)</strong>, autoridad
+            nacional de protección de datos personales, si considera que Meraki Shop ha vulnerado sus derechos y
+            no ha atendido su solicitud conforme a lo aquí descrito.
+        </p>
+    </div>
+</div>

@@ -1,0 +1,79 @@
+@{
+    ViewData["Title"] = "Política de Seguridad de la Información";
+}
+
+<div class="card">
+    <div class="card-body p-4">
+        <h1 class="h3 mb-1">Política de Seguridad de la Información</h1>
+        <p class="text-muted">Meraki Shop — Versión 1.0. Última actualización: @DateTime.Now.Year.</p>
+
+        <p>
+            Esta política describe las medidas técnicas y organizativas que Meraki Shop implementa para proteger
+            los datos personales y transaccionales de sus usuarios, en desarrollo del deber de seguridad que exige
+            el artículo 4, literal g) y el artículo 17, literal d) de la <strong>Ley 1581 de 2012</strong>.
+            Cualquier acceso no autorizado a este sistema puede constituir un delito conforme a la
+            <strong>Ley 1273 de 2009</strong> ("Ley de Delitos Informáticos"), sin perjuicio de las acciones
+            civiles a que haya lugar.
+        </p>
+
+        <h2 class="h5 mt-4">1. Medidas técnicas</h2>
+        <ul>
+            <li><strong>Cifrado en tránsito:</strong> todas las comunicaciones entre el navegador y el servidor viajan bajo HTTPS/TLS.</li>
+            <li><strong>Contraseñas:</strong> nunca se almacenan en texto plano; se guardan con el algoritmo de hash de ASP.NET Core Identity (PBKDF2 con salteo aleatorio por usuario).</li>
+            <li><strong>Bloqueo por intentos fallidos:</strong> una cuenta se bloquea temporalmente tras varios intentos fallidos de inicio de sesión, para dificultar ataques de fuerza bruta.</li>
+            <li><strong>Cookies de sesión</strong> configuradas como <code>HttpOnly</code> (no accesibles desde JavaScript) y con atributo <code>SameSite</code>, para reducir el riesgo de robo de sesión y de ataques CSRF.</li>
+            <li><strong>Protección CSRF (Cross-Site Request Forgery):</strong> todo formulario y llamada que modifica datos exige un token único por sesión.</li>
+            <li><strong>Verificación de firmas de pago en tiempo constante:</strong> la confirmación de pagos de Wompi se valida con un algoritmo resistente a ataques de temporización (timing attack), no con una comparación de texto simple.</li>
+            <li><strong>Límite de solicitudes (rate limiting)</strong> en el asistente de IA, para evitar abuso o saturación del servicio.</li>
+            <li><strong>Separación de roles:</strong> las funciones administrativas (gestión de catálogo, pedidos, reportes) están restringidas exclusivamente a usuarios con rol de Administrador.</li>
+            <li><strong>Datos de pago fuera de nuestros servidores:</strong> el número de tarjeta y códigos de seguridad nunca transitan ni se almacenan en la infraestructura de Meraki Shop; los procesa directamente Wompi.</li>
+        </ul>
+
+        <h2 class="h5 mt-4">2. Medidas organizativas</h2>
+        <ul>
+            <li>Acceso a la información restringido según el principio de mínimo privilegio: cada rol solo ve la información necesaria para su función.</li>
+            <li>Los pedidos y datos de un cliente solo son visibles para ese mismo cliente y para el personal administrativo autorizado.</li>
+            <li>Revisión periódica de las dependencias y componentes de software utilizados, para corregir vulnerabilidades conocidas.</li>
+        </ul>
+
+        <h2 class="h5 mt-4">3. Gestión de incidentes de seguridad</h2>
+        <p>
+            En caso de una vulneración de la seguridad de los datos personales (acceso, uso o divulgación no
+            autorizados), Meraki Shop dará aviso a los titulares afectados y, cuando el incidente sea de
+            gravedad, lo reportará a la Superintendencia de Industria y Comercio a través del Registro Nacional de
+            Bases de Datos (RNBD), conforme al artículo 17, literal n) de la Ley 1581 de 2012.
+        </p>
+
+        <h2 class="h5 mt-4">4. Retención y eliminación de datos</h2>
+        <p>
+            Los datos personales se conservan mientras exista una relación contractual o una obligación legal que
+            lo justifique (por ejemplo, el término de conservación de facturas que exige la normativa tributaria).
+            Una vez vencido ese término, y ante solicitud del titular donde no exista un deber legal de
+            conservación, los datos se eliminan de forma segura.
+        </p>
+
+        <h2 class="h5 mt-4">5. Reporte de vulnerabilidades</h2>
+        <p>
+            Si una persona externa identifica una posible vulnerabilidad de seguridad en la plataforma, puede
+            reportarla de forma responsable escribiendo a <strong>[CORREO DE CONTACTO DE SEGURIDAD]</strong>,
+            evitando explotarla, divulgarla públicamente o acceder a datos que no le pertenecen.
+        </p>
+
+        <h2 class="h5 mt-4">6. Estándares internacionales de referencia (para cuando la plataforma escale)</h2>
+        <p>
+            Las medidas de esta política están alineadas hoy con lo que exige la ley colombiana. Si Meraki Shop
+            crece y empieza a atender clientes empresariales o de otros países, es esperable que se le exijan (o
+            que sea razonable adoptar) marcos de seguridad reconocidos internacionalmente, entre ellos:
+        </p>
+        <ul>
+            <li><strong>ISO/IEC 27001</strong> — norma internacional para sistemas de gestión de seguridad de la información.</li>
+            <li><strong>PCI-DSS</strong> — ya aplica de forma indirecta hoy, porque el procesamiento de tarjetas lo realiza Wompi bajo ese estándar; sería exigible directamente si en el futuro se manejaran datos de tarjeta dentro de la propia plataforma.</li>
+            <li><strong>SOC 2</strong> — auditoría de controles de seguridad, disponibilidad y confidencialidad, habitual como requisito de clientes corporativos en Estados Unidos.</li>
+            <li><strong>NIST Cybersecurity Framework</strong> — marco de referencia para la gestión del riesgo de ciberseguridad.</li>
+        </ul>
+        <p class="mb-0">
+            Esto no implica que Meraki Shop esté certificado hoy en alguno de estos estándares; se listan como
+            referencia para la hoja de ruta de seguridad a medida que el negocio escale.
+        </p>
+    </div>
+</div>
