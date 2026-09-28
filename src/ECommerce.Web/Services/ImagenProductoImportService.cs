@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace ECommerce.Web.Services;
 
 /// <summary>
-/// Descarga una imagen elegida por el admin en el picker de Google Drive o Google Photos y la
+/// Descarga una imagen elegida por el admin en Google Drive o Google Photos y la
 /// re-hospeda localmente en wwwroot/uploads/productos. Las URLs/tokens que devuelven esos picks
 /// son temporales, así que no tiene sentido guardarlas tal cual en Producto.ImagenUrl.
 /// </summary>
@@ -18,12 +18,6 @@ public class ImagenProductoImportService
         new(StringComparer.OrdinalIgnoreCase) { "image/jpeg", "image/png", "image/webp", "image/gif" };
 
     private const long TamanioMaximoBytes = 8 * 1024 * 1024;
-
-    // Hosts donde OneDrive/SharePoint sirven el contenido de archivos vía el picker v7.2. La URL que
-    // entrega el picker ya viene pre-autorizada (no hace falta Bearer), pero igual validamos el host
-    // como defensa en profundidad, igual que ya se hace con .googleusercontent.com para Google Photos.
-    private static readonly string[] HostsOneDrivePermitidos = { "onedrive.live.com" };
-    private static readonly string[] SufijosHostsOneDrivePermitidos = { ".sharepoint.com", ".1drv.com" };
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IWebHostEnvironment _env;
@@ -110,31 +104,6 @@ public class ImagenProductoImportService
             return ImportarImagenResultado.Fallo("No se pudo obtener la foto elegida.");
 
         return await DescargarDesdeGooglePhotosAsync(baseUrl, accessToken, ct);
-    }
-
-    /// <summary>
-    /// El picker v7.2 de OneDrive (action "download") entrega en la respuesta un
-    /// "@microsoft.graph.downloadUrl" ya pre-autorizado y de corta duración — a diferencia de Google
-    /// Drive/Photos, acá no hace falta reenviar un access token con la petición.
-    /// </summary>
-    public async Task<ImportarImagenResultado> DescargarDesdeOneDriveAsync(string downloadUrl, CancellationToken ct = default)
-    {
-        if (!Uri.TryCreate(downloadUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
-            return ImportarImagenResultado.Fallo("URL de descarga de OneDrive inválida.");
-
-        var hostValido = HostsOneDrivePermitidos.Contains(uri.Host, StringComparer.OrdinalIgnoreCase)
-            || SufijosHostsOneDrivePermitidos.Any(sufijo => uri.Host.EndsWith(sufijo, StringComparison.OrdinalIgnoreCase));
-        if (!hostValido)
-            return ImportarImagenResultado.Fallo("La URL de descarga no proviene de un dominio de OneDrive/SharePoint reconocido.");
-
-        return await DescargarSimpleAsync(downloadUrl, ct);
-    }
-
-    private async Task<ImportarImagenResultado> DescargarSimpleAsync(string url, CancellationToken ct)
-    {
-        var cliente = _httpClientFactory.CreateClient();
-        using var respuesta = await cliente.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
-        return await GuardarSiValidaAsync(respuesta, ct);
     }
 
     private async Task<ImportarImagenResultado> DescargarConBearerAsync(string url, string accessToken, CancellationToken ct)

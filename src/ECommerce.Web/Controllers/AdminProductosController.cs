@@ -138,14 +138,6 @@ public class AdminProductosController : Controller
         return ResultadoImagenJson(resultado);
     }
 
-    [HttpPost("ImagenOneDrive")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ImagenOneDrive([FromBody] OneDriveImagenRequest request, CancellationToken ct)
-    {
-        var resultado = await _imagenImportService.DescargarDesdeOneDriveAsync(request.DownloadUrl, ct);
-        return ResultadoImagenJson(resultado);
-    }
-
     /// <summary>
     /// El servicio devuelve una URL relativa (/uploads/productos/...), pero ProductoFormDto.ImagenUrl
     /// tiene [Url], que exige una URL absoluta — sin esto, el formulario rechazaría la imagen recién
@@ -164,7 +156,6 @@ public class AdminProductosController : Controller
         ViewBag.Categorias = await _adminCatalogoService.ListarOpcionesCategoriaAsync(ct);
         ViewBag.Marcas = await _adminCatalogoService.ListarOpcionesMarcaAsync(ct);
         ViewBag.GoogleClientId = _configuration["Integraciones:Google:ClientId"] ?? string.Empty;
-        ViewBag.MicrosoftClientId = _configuration["Integraciones:Microsoft:ClientId"] ?? string.Empty;
     }
 }
 
@@ -183,9 +174,4 @@ public class GooglePhotosSesionRequest
 {
     public string SessionId { get; set; } = string.Empty;
     public string AccessToken { get; set; } = string.Empty;
-}
-
-public class OneDriveImagenRequest
-{
-    public string DownloadUrl { get; set; } = string.Empty;
 }

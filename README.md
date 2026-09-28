@@ -78,11 +78,11 @@ formulario (pegar la URL a mano) sigue funcionando igual que siempre.
    cd src/ECommerce.Web
    dotnet user-secrets set "Integraciones:Google:ClientId" "<tu-client-id>.apps.googleusercontent.com"
    ```
-5. La primera vez que se pruebe, el navegador puede bloquear la ventana emergente del selector de
-   Google Fotos — hay que permitirla explícitamente desde el ícono de "popup bloqueado" en la barra
-   de direcciones ("Permitir siempre ventanas emergentes de este sitio").
+5. Si el navegador bloquea la ventana de Google Fotos, la app muestra un botón "Abrir Google Fotos"
+   para abrirla con un segundo clic. Probar en Chrome/Edge: el navegador integrado de VS Code
+   bloquea las ventanas emergentes y los logins OAuth.
 
-En producción, este valor va en `appsettings.Production.json` o como variable de entorno — igual
+En producción (Render), va como variable de entorno `Integraciones__Google__ClientId`. Este valor va en `appsettings.Production.json` o como variable de entorno — igual
 que la cadena de conexión, nunca hardcodeado en `appsettings.json`.
 
 ## Configurar envío de correos
