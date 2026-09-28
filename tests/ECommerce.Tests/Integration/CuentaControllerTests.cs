@@ -60,23 +60,25 @@ public class CuentaControllerTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(HttpStatusCode.OK, contador.StatusCode);
     }
 
-    // CN-006 (hallazgo): PasswordSignInAsync(..., lockoutOnFailure: false) — no hay bloqueo por
-    // intentos fallidos. Este test documenta el comportamiento actual: 10 intentos con password
-    // incorrecta no bloquean la cuenta, y el intento 11 con la password correcta sigue funcionando.
+    // CN-006 (corregido en 8f9003a): PasswordSignInAsync(..., lockoutOnFailure: true). Con los valores
+    // por defecto de Identity (5 intentos, 5 minutos), tras 10 intentos fallidos la cuenta queda bloqueada:
+    // ni siquiera la password correcta inicia sesión, y se muestra el aviso de bloqueo.
     [Fact]
-    public async Task Login_DiezIntentosConPasswordIncorrecta_NoBloqueaLaCuenta()
+    public async Task Login_DiezIntentosConPasswordIncorrecta_BloqueaLaCuenta()
     {
-        var (_, email, password) = await _factory.ClienteRegistradoAsync("sin-lockout");
+        var (_, email, password) = await _factory.ClienteRegistradoAsync("con-lockout");
         var client = _factory.ClienteSinRedireccionAutomatica();
 
         for (var intento = 1; intento <= 10; intento++)
         {
             var fallido = await client.LoginAsync(email, "PasswordIncorrecta!");
-            Assert.Equal(HttpStatusCode.OK, fallido.StatusCode); // redisplaya el form con error, no un bloqueo
+            Assert.Equal(HttpStatusCode.OK, fallido.StatusCode); // redisplaya el form con error
         }
 
         var conPasswordCorrecta = await client.LoginAsync(email, password);
-        Assert.Equal(HttpStatusCode.Redirect, conPasswordCorrecta.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, conPasswordCorrecta.StatusCode); // no redirige: sigue bloqueada
+        var cuerpo = await conPasswordCorrecta.Content.ReadAsStringAsync();
+        Assert.Contains("bloqueada", cuerpo, StringComparison.OrdinalIgnoreCase);
     }
 
     // CN-009 (hallazgo): no existe ningún flujo de recuperación de contraseña en CuentaController.
