@@ -125,6 +125,64 @@ public class AdminCatalogoServiceTests
     }
 
     [Fact]
+    public async Task EliminarProductoAsync_DesactivadoSinVentas_LoBorraConSusItemsDeCarrito()
+    {
+        var (ctx, service, categoria, marca) = CrearEscenarioBase();
+        var creado = await service.CrearProductoAsync(FormularioValido(categoria, marca));
+        var id = creado.Id!.Value;
+        await service.ToggleActivoProductoAsync(id);
+        ctx.CarritoItems.Add(new CarritoItem { UsuarioId = "u1", ProductoId = id, Cantidad = 1 });
+        await ctx.SaveChangesAsync();
+
+        var resultado = await service.EliminarProductoAsync(id);
+
+        Assert.True(resultado.Exitoso);
+        Assert.Equal(0, await ctx.Productos.CountAsync());
+        Assert.Equal(0, await ctx.CarritoItems.CountAsync());
+    }
+
+    [Fact]
+    public async Task EliminarProductoAsync_Activo_FallaYNoBorra()
+    {
+        var (ctx, service, categoria, marca) = CrearEscenarioBase();
+        var creado = await service.CrearProductoAsync(FormularioValido(categoria, marca));
+
+        var resultado = await service.EliminarProductoAsync(creado.Id!.Value);
+
+        Assert.False(resultado.Exitoso);
+        Assert.Equal(1, await ctx.Productos.CountAsync());
+    }
+
+    [Fact]
+    public async Task EliminarProductoAsync_ConPedidos_FallaYNoBorra()
+    {
+        var (ctx, service, categoria, marca) = CrearEscenarioBase();
+        var creado = await service.CrearProductoAsync(FormularioValido(categoria, marca));
+        var id = creado.Id!.Value;
+        await service.ToggleActivoProductoAsync(id);
+        var pedido = new Pedido { NumeroPedido = "P-1", UsuarioId = "u1" };
+        pedido.Detalles.Add(new PedidoDetalle { ProductoId = id, NombreProducto = "Producto de prueba", Cantidad = 1, PrecioUnitario = 100_000m });
+        ctx.Pedidos.Add(pedido);
+        await ctx.SaveChangesAsync();
+
+        var resultado = await service.EliminarProductoAsync(id);
+
+        Assert.False(resultado.Exitoso);
+        Assert.Contains("pedidos", resultado.MensajeError);
+        Assert.Equal(1, await ctx.Productos.CountAsync());
+    }
+
+    [Fact]
+    public async Task EliminarProductoAsync_Inexistente_Falla()
+    {
+        var (_, service, _, _) = CrearEscenarioBase();
+
+        var resultado = await service.EliminarProductoAsync(999);
+
+        Assert.False(resultado.Exitoso);
+    }
+
+    [Fact]
     public async Task ListarProductosAsync_ConFiltroStockBajo_SoloDevuelveLosQueEstanBajoElMinimo()
     {
         var (_, service, categoria, marca) = CrearEscenarioBase();

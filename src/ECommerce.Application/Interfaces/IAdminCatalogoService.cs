@@ -11,6 +11,8 @@ public interface IAdminCatalogoService
     Task<ResultadoOperacion> CrearProductoAsync(ProductoFormDto dto, CancellationToken ct = default);
     Task<ResultadoOperacion> ActualizarProductoAsync(ProductoFormDto dto, CancellationToken ct = default);
     Task<ResultadoOperacion> ToggleActivoProductoAsync(int id, CancellationToken ct = default);
+    /// <summary>Borra físicamente un producto desactivado que nunca se vendió.</summary>
+    Task<ResultadoOperacion> EliminarProductoAsync(int id, CancellationToken ct = default);
 
     // Categorías
     Task<IReadOnlyList<CategoriaAdminDto>> ListarCategoriasAsync(CancellationToken ct = default);

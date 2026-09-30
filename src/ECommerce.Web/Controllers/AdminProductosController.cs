@@ -105,6 +105,16 @@ public class AdminProductosController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpPost("Eliminar/{id:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Eliminar(int id, CancellationToken ct)
+    {
+        var resultado = await _adminCatalogoService.EliminarProductoAsync(id, ct);
+        if (resultado.Exitoso) TempData["Mensaje"] = "Producto eliminado correctamente.";
+        else TempData["Error"] = resultado.MensajeError;
+        return RedirectToAction(nameof(Index));
+    }
+
     [HttpPost("ImagenGoogleDrive")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ImagenGoogleDrive([FromBody] GoogleDriveImagenRequest request, CancellationToken ct)

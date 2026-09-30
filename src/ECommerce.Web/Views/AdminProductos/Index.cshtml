@@ -16,6 +16,10 @@
 {
     <div class="alert alert-success">@TempData["Mensaje"]</div>
 }
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger" role="alert">@TempData["Error"]</div>
+}
 
 <ul class="nav nav-pills mb-3">
     <li class="nav-item">
@@ -73,6 +77,14 @@
                                 @(p.Activo ? "Desactivar" : "Activar")
                             </button>
                         </form>
+                        @if (!p.Activo)
+                        {
+                            <form asp-controller="AdminProductos" asp-action="Eliminar" asp-route-id="@p.Id" method="post" class="d-inline"
+                                  data-confirmar="¿Eliminar definitivamente «@p.Nombre»? Esta acción no se puede deshacer."
+                                  onsubmit="return confirm(this.dataset.confirmar);">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Eliminar @p.Nombre">Eliminar</button>
+                            </form>
+                        }
                     </td>
                 </tr>
             }

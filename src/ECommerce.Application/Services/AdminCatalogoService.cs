@@ -141,6 +141,34 @@ public class AdminCatalogoService : IAdminCatalogoService
         return ResultadoOperacion.Exito(producto.Id);
     }
 
+    /// <summary>
+    /// Borrado físico, solo para productos desactivados y sin ventas. Si el producto aparece en algún
+    /// pedido no se borra: sus facturas, el historial y el derecho de retracto dependen de él (por eso
+    /// la FK de PedidoDetalle es Restrict). Lo que sí se limpia antes son las referencias que no son
+    /// historial: ítems de carrito, reservas de inventario y reseñas.
+    /// </summary>
+    public async Task<ResultadoOperacion> EliminarProductoAsync(int id, CancellationToken ct = default)
+    {
+        var producto = await _unitOfWork.Productos.GetByIdAsync(id, ct);
+        if (producto is null) return ResultadoOperacion.Fallo("El producto no existe.");
+        if (producto.Activo) return ResultadoOperacion.Fallo("Desactiva el producto antes de eliminarlo.");
+
+        var tieneVentas = await _unitOfWork.PedidoDetalles.Query().AnyAsync(d => d.ProductoId == id, ct);
+        if (tieneVentas)
+            return ResultadoOperacion.Fallo($"\"{producto.Nombre}\" no se puede eliminar porque aparece en pedidos (sus facturas y el historial dependen de él). Queda desactivado y no se muestra en la tienda.");
+
+        foreach (var item in await _unitOfWork.CarritoItems.ListAsync(c => c.ProductoId == id, ct))
+            _unitOfWork.CarritoItems.Remove(item);
+        foreach (var reserva in await _unitOfWork.ReservasInventario.ListAsync(r => r.ProductoId == id, ct))
+            _unitOfWork.ReservasInventario.Remove(reserva);
+        foreach (var resena in await _unitOfWork.Resenas.ListAsync(r => r.ProductoId == id, ct))
+            _unitOfWork.Resenas.Remove(resena);
+
+        _unitOfWork.Productos.Remove(producto);
+        await _unitOfWork.SaveChangesAsync(ct);
+        return ResultadoOperacion.Exito(id);
+    }
+
     // ---------------- Categorías ----------------
 
     public async Task<IReadOnlyList<CategoriaAdminDto>> ListarCategoriasAsync(CancellationToken ct = default)
