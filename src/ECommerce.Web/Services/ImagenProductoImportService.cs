@@ -1,14 +1,16 @@
 using System.Linq;
 using System.Net.Http.Headers;
+using ECommerce.Application.Interfaces;
+using ECommerce.Domain.Entities;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace ECommerce.Web.Services;
 
 /// <summary>
-/// Descarga una imagen elegida por el admin en Google Drive o Google Photos y la
-/// re-hospeda localmente en wwwroot/uploads/productos. Las URLs/tokens que devuelven esos picks
-/// son temporales, así que no tiene sentido guardarlas tal cual en Producto.ImagenUrl.
+/// Descarga una imagen elegida por el admin en Google Drive o Google Photos y la guarda en la base de
+/// datos (tabla ImagenesProducto). Las URLs/tokens de esos pickers son temporales, y el disco de Render
+/// (plan gratis) se borra en cada despliegue, así que la foto vive en PostgreSQL y se sirve en /imagenes/{id}.
 /// </summary>
 public class ImagenProductoImportService
 {
@@ -19,14 +21,26 @@ public class ImagenProductoImportService
 
     private const long TamanioMaximoBytes = 8 * 1024 * 1024;
 
+    // Google Photos devuelve la foto ya redimensionada (máx. 1600 px por lado) si se le pide así en la
+    // URL; "=d" bajaría el original, que desde un celular puede pesar varios MB en la base de datos.
+    private const string TamanioGooglePhotos = "=w1600-h1600";
+
+    private const string RutaPublicaImagenes = "/imagenes/";
+
+    // Fotos de la versión anterior, guardadas en disco. Solo nombres generados por este servicio
+    // (Guid "N" + extensión permitida), para no leer nunca otro archivo del servidor.
+    private static readonly Regex NombreArchivoLegadoValido = new(@"^/uploads/productos/([a-f0-9]{32}\.(jpg|png|webp|gif))$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IWebHostEnvironment _env;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<ImagenProductoImportService> _logger;
 
-    public ImagenProductoImportService(IHttpClientFactory httpClientFactory, IWebHostEnvironment env, ILogger<ImagenProductoImportService> logger)
+    public ImagenProductoImportService(IHttpClientFactory httpClientFactory, IWebHostEnvironment env, IUnitOfWork unitOfWork, ILogger<ImagenProductoImportService> logger)
     {
         _httpClientFactory = httpClientFactory;
         _env = env;
+        _unitOfWork = unitOfWork;
         _logger = logger;
     }
 
@@ -47,7 +61,7 @@ public class ImagenProductoImportService
             return ImportarImagenResultado.Fallo("URL de imagen de Google Photos inválida.");
         }
 
-        return await DescargarConBearerAsync($"{baseUrl}=d", accessToken, ct);
+        return await DescargarConBearerAsync($"{baseUrl}{TamanioGooglePhotos}", accessToken, ct);
     }
 
     /// <summary>Crea una sesión de picking de Google Photos. Devuelve null si Google rechazó la solicitud.</summary>
@@ -106,6 +120,75 @@ public class ImagenProductoImportService
         return await DescargarDesdeGooglePhotosAsync(baseUrl, accessToken, ct);
     }
 
+    /// <summary>
+    /// Devuelve el Id de ImagenesProducto si la URL apunta a /imagenes/{id} (absoluta o relativa);
+    /// null si es una URL externa u otra ruta.
+    /// </summary>
+    public static int? ImagenIdLocal(string? imagenUrl)
+    {
+        if (string.IsNullOrWhiteSpace(imagenUrl)) return null;
+        var ruta = Uri.TryCreate(imagenUrl, UriKind.Absolute, out var uri) ? uri.AbsolutePath : imagenUrl;
+        if (!ruta.StartsWith(RutaPublicaImagenes, StringComparison.OrdinalIgnoreCase)) return null;
+        return int.TryParse(ruta[RutaPublicaImagenes.Length..], out var id) && id > 0 ? id : null;
+    }
+
+    /// <summary>Borra de la base la imagen de un producto eliminado o cuya foto se cambió. No hace nada si la URL es externa.</summary>
+    public async Task<bool> EliminarImagenAsync(string? imagenUrl, CancellationToken ct = default)
+    {
+        var id = ImagenIdLocal(imagenUrl);
+        if (id is null) return false;
+
+        var imagen = await _unitOfWork.ImagenesProducto.GetByIdAsync(id.Value, ct);
+        if (imagen is null) return false;
+
+        _unitOfWork.ImagenesProducto.Remove(imagen);
+        await _unitOfWork.SaveChangesAsync(ct);
+        return true;
+    }
+
+    /// <summary>
+    /// Migración única: pasa a la base las fotos que la versión anterior guardó en wwwroot/uploads/productos
+    /// y actualiza Producto.ImagenUrl. Es idempotente: si el archivo ya no existe (p. ej. en Render), no toca nada.
+    /// </summary>
+    public async Task<int> MigrarImagenesDeDiscoAsync(CancellationToken ct = default)
+    {
+        var productos = await _unitOfWork.Productos.ListAsync(p => p.ImagenUrl != null && p.ImagenUrl.Contains("/uploads/productos/"), ct);
+        var migradas = 0;
+        foreach (var producto in productos)
+        {
+            var esAbsoluta = Uri.TryCreate(producto.ImagenUrl, UriKind.Absolute, out var uri);
+            var ruta = esAbsoluta ? uri!.AbsolutePath : producto.ImagenUrl!;
+            var match = NombreArchivoLegadoValido.Match(ruta);
+            if (!match.Success) continue;
+
+            var archivo = Path.Combine(_env.WebRootPath, "uploads", "productos", match.Groups[1].Value);
+            if (!File.Exists(archivo)) continue;
+
+            var contentType = match.Groups[2].Value.ToLowerInvariant() switch
+            {
+                "png" => "image/png",
+                "webp" => "image/webp",
+                "gif" => "image/gif",
+                _ => "image/jpeg"
+            };
+            var imagen = await CrearImagenAsync(await File.ReadAllBytesAsync(archivo, ct), contentType, ct);
+            var nuevaRuta = $"{RutaPublicaImagenes}{imagen.Id}";
+            producto.ImagenUrl = esAbsoluta ? uri!.GetLeftPart(UriPartial.Authority) + nuevaRuta : nuevaRuta;
+            _unitOfWork.Productos.Update(producto);
+            await _unitOfWork.SaveChangesAsync(ct);
+            migradas++;
+        }
+        return migradas;
+    }
+
+    private async Task<ImagenProducto> CrearImagenAsync(byte[] bytes, string contentType, CancellationToken ct)
+    {
+        var imagen = new ImagenProducto { Contenido = bytes, ContentType = contentType, TamanioBytes = bytes.Length };
+        await _unitOfWork.ImagenesProducto.AddAsync(imagen, ct);
+        await _unitOfWork.SaveChangesAsync(ct);
+        return imagen;
+    }
+
     private async Task<ImportarImagenResultado> DescargarConBearerAsync(string url, string accessToken, CancellationToken ct)
     {
         var cliente = _httpClientFactory.CreateClient();
@@ -135,23 +218,8 @@ public class ImagenProductoImportService
         if (bytes.LongLength > TamanioMaximoBytes)
             return ImportarImagenResultado.Fallo("La imagen supera el tamaño máximo permitido (8 MB).");
 
-        var extension = contentType switch
-        {
-            "image/jpeg" => ".jpg",
-            "image/png" => ".png",
-            "image/webp" => ".webp",
-            "image/gif" => ".gif",
-            _ => ".jpg"
-        };
-
-        var carpeta = Path.Combine(_env.WebRootPath, "uploads", "productos");
-        Directory.CreateDirectory(carpeta);
-
-        var nombreArchivo = $"{Guid.NewGuid():N}{extension}";
-        var rutaCompleta = Path.Combine(carpeta, nombreArchivo);
-        await File.WriteAllBytesAsync(rutaCompleta, bytes, ct);
-
-        return ImportarImagenResultado.Exito($"/uploads/productos/{nombreArchivo}");
+        var imagen = await CrearImagenAsync(bytes, contentType.ToLowerInvariant(), ct);
+        return ImportarImagenResultado.Exito($"{RutaPublicaImagenes}{imagen.Id}");
     }
 }
 

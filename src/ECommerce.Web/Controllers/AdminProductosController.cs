@@ -85,6 +85,9 @@ public class AdminProductosController : Controller
             return View(dto);
         }
 
+        var productos = await _adminCatalogoService.ListarProductosAsync(ct: ct);
+        var imagenAnterior = productos.FirstOrDefault(p => p.Id == id)?.ImagenUrl;
+
         var resultado = await _adminCatalogoService.ActualizarProductoAsync(dto, ct);
         if (!resultado.Exitoso)
         {
@@ -92,6 +95,10 @@ public class AdminProductosController : Controller
             await CargarOpcionesAsync(ct);
             return View(dto);
         }
+
+        // Si se cambió la foto, la anterior se borra (salvo que otro producto la use).
+        if (ImagenProductoImportService.ImagenIdLocal(imagenAnterior) != ImagenProductoImportService.ImagenIdLocal(dto.ImagenUrl))
+            await EliminarImagenSiNoSeUsaAsync(imagenAnterior, productos.Where(p => p.Id != id).Select(p => p.ImagenUrl), ct);
 
         TempData["Mensaje"] = "Producto actualizado correctamente.";
         return RedirectToAction(nameof(Index));
@@ -109,9 +116,20 @@ public class AdminProductosController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Eliminar(int id, CancellationToken ct)
     {
+        var productos = await _adminCatalogoService.ListarProductosAsync(ct: ct);
+        var imagen = productos.FirstOrDefault(p => p.Id == id)?.ImagenUrl;
+
         var resultado = await _adminCatalogoService.EliminarProductoAsync(id, ct);
-        if (resultado.Exitoso) TempData["Mensaje"] = "Producto eliminado correctamente.";
-        else TempData["Error"] = resultado.MensajeError;
+        if (!resultado.Exitoso)
+        {
+            TempData["Error"] = resultado.MensajeError;
+            return RedirectToAction(nameof(Index));
+        }
+
+        // La foto se borra de la base solo si ningún otro producto la usa.
+        await EliminarImagenSiNoSeUsaAsync(imagen, productos.Where(p => p.Id != id).Select(p => p.ImagenUrl), ct);
+
+        TempData["Mensaje"] = "Producto eliminado correctamente.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -159,6 +177,14 @@ public class AdminProductosController : Controller
 
         var urlAbsoluta = $"{Request.Scheme}://{Request.Host}{resultado.Url}";
         return Json(new { exitoso = true, url = urlAbsoluta });
+    }
+
+    private async Task EliminarImagenSiNoSeUsaAsync(string? imagenUrl, IEnumerable<string?> imagenesDeOtrosProductos, CancellationToken ct)
+    {
+        var imagenId = ImagenProductoImportService.ImagenIdLocal(imagenUrl);
+        if (imagenId is null) return;
+        if (imagenesDeOtrosProductos.Any(url => ImagenProductoImportService.ImagenIdLocal(url) == imagenId)) return;
+        await _imagenImportService.EliminarImagenAsync(imagenUrl, ct);
     }
 
     private async Task CargarOpcionesAsync(CancellationToken ct)

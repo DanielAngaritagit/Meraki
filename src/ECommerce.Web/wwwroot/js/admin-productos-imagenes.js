@@ -168,7 +168,7 @@
                             return;
                         }
                         if (popup) {
-                            popup.location.href = sesion.pickerUri;
+                            popup.location.href = urlPickerConAutoclose(sesion.pickerUri);
                             setEstado('Elige una foto en la ventana de Google Fotos...');
                             esperarSeleccionGooglePhotos(sesion.sessionId, token, 0, popup);
                         } else {
@@ -178,6 +178,13 @@
                     .catch(function (e) { if (popup) popup.close(); manejarError(e); });
             })
             .catch(manejarError);
+    }
+
+    // La página de Google usa Cross-Origin-Opener-Policy: el navegador corta el vínculo con la
+    // ventana y popup.close() deja de funcionar. Con /autoclose es Google quien la cierra al
+    // terminar la selección (documentado en la guía del Picker API).
+    function urlPickerConAutoclose(pickerUri) {
+        return pickerUri.replace(/\/+$/, '') + '/autoclose';
     }
 
     function mostrarBotonAbrirGooglePhotos(sesion, token) {
@@ -191,7 +198,7 @@
         btn.className = 'btn btn-primary btn-sm ms-1';
         btn.textContent = 'Abrir Google Fotos';
         btn.addEventListener('click', function () {
-            var popup = window.open(sesion.pickerUri, '_blank', 'width=520,height=680');
+            var popup = window.open(urlPickerConAutoclose(sesion.pickerUri), '_blank', 'width=520,height=680');
             setEstado('Elige una foto en la ventana de Google Fotos...');
             esperarSeleccionGooglePhotos(sesion.sessionId, token, 0, popup);
         });

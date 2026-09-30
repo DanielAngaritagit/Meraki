@@ -105,6 +105,12 @@ using (var scope = app.Services.CreateScope())
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
     var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
     await DataSeeder.SeedRolesYAdminAsync(roleManager, userManager);
+
+    // Una sola vez: pasa a la base las fotos que la versión anterior guardaba en disco (en Render ese
+    // disco ya se borró, así que allá no encuentra nada y no hace nada).
+    var imagenes = scope.ServiceProvider.GetRequiredService<ImagenProductoImportService>();
+    var migradas = await imagenes.MigrarImagenesDeDiscoAsync();
+    if (migradas > 0) app.Logger.LogInformation("Se migraron {Cantidad} fotos de producto del disco a la base de datos.", migradas);
 }
 
 // Configure the HTTP request pipeline.

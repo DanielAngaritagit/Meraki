@@ -13,6 +13,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Categoria> Categorias => Set<Categoria>();
     public DbSet<Marca> Marcas => Set<Marca>();
     public DbSet<Producto> Productos => Set<Producto>();
+    public DbSet<ImagenProducto> ImagenesProducto => Set<ImagenProducto>();
     public DbSet<DireccionEnvio> DireccionesEnvio => Set<DireccionEnvio>();
     public DbSet<CarritoItem> CarritoItems => Set<CarritoItem>();
     public DbSet<Pedido> Pedidos => Set<Pedido>();
@@ -41,6 +42,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         {
             e.HasIndex(m => m.Nombre).IsUnique();
             e.Property(m => m.Nombre).HasMaxLength(150).IsRequired();
+        });
+
+        builder.Entity<ImagenProducto>(e =>
+        {
+            e.ToTable("ImagenesProducto");
+            e.Property(i => i.ContentType).HasMaxLength(50).IsRequired();
         });
 
         builder.Entity<Producto>(e =>

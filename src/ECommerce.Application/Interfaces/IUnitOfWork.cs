@@ -21,6 +21,7 @@ public interface IUnitOfWork
     IRepository<DerechoRetracto> DerechosRetracto { get; }
     IRepository<ApplicationUser> Usuarios { get; }
     IRepository<Resena> Resenas { get; }
+    IRepository<ImagenProducto> ImagenesProducto { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 

@@ -101,13 +101,40 @@ html {
   box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem var(--brand-black);
 }
 
-html {
-  position: relative;
-  min-height: 100%;
+/* Footer abajo sin position:absolute: el body es una columna flex y el contenido ocupa el
+   espacio sobrante. Así el footer crece si sus enlaces bajan a otra línea, sin tapar nada. */
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
-body {
-  margin-bottom: 60px;
+body > .container {
+  flex: 1 0 auto;
+}
+
+/* Reserva espacio para el botón flotante del chat (56px + margen), para que no tape
+   el último botón ni el último campo de la página. */
+main {
+  padding-bottom: 5.5rem !important;
+}
+
+footer.footer .container {
+  padding-right: 5rem; /* los enlaces no quedan debajo del botón del chat */
+}
+
+/* Pestañas del panel admin: en pantallas angostas se desplazan en horizontal en vez de
+   partirse en varias filas. */
+.nav-scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.nav-scroll .nav-link {
+  white-space: nowrap;
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {

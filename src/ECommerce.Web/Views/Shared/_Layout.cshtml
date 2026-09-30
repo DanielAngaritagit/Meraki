@@ -1,7 +1,7 @@
 ﻿@using System.Security.Claims
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -16,16 +16,16 @@
 </head>
 <body data-authenticated="@(User.Identity?.IsAuthenticated == true ? "true" : "false")">
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-meraki box-shadow mb-3">
+        <nav class="navbar navbar-expand-lg navbar-toggleable-lg navbar-meraki box-shadow mb-3">
             <div class="container-fluid">
                 <a class="navbar-brand" asp-area="" asp-controller="Catalogo" asp-action="Index">
                     <img src="~/img/logo-meraki-icono.png" alt="Meraki Shop" class="navbar-brand-logo" />
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+                        aria-expanded="false" aria-label="Abrir o cerrar el menú">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                <div class="navbar-collapse collapse d-lg-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
                         <li class="nav-item">
                             <a class="nav-link" asp-area="" asp-controller="Catalogo" asp-action="Index">Catálogo</a>
@@ -40,7 +40,7 @@
                             </li>
                         }
                     </ul>
-                    <ul class="navbar-nav align-items-sm-center gap-sm-2">
+                    <ul class="navbar-nav align-items-lg-center gap-lg-2">
                         <li class="nav-item">
                             <a class="nav-link position-relative" asp-controller="Carrito" asp-action="Index">
                                 Carrito

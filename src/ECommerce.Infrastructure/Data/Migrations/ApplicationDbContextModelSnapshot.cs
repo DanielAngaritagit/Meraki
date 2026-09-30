@@ -327,6 +327,34 @@ namespace ECommerce.Infrastructure.Data.Migrations
                     b.ToTable("FacturasDocumento");
                 });
 
+            modelBuilder.Entity("ECommerce.Domain.Entities.ImagenProducto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<byte[]>("Contenido")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("TamanioBytes")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ImagenesProducto", (string)null);
+                });
+
             modelBuilder.Entity("ECommerce.Domain.Entities.Marca", b =>
                 {
                     b.Property<int>("Id")
@@ -891,7 +919,7 @@ namespace ECommerce.Infrastructure.Data.Migrations
             modelBuilder.Entity("ECommerce.Domain.Entities.Resena", b =>
                 {
                     b.HasOne("ECommerce.Domain.Entities.Producto", "Producto")
-                        .WithMany()
+                        .WithMany("Resenas")
                         .HasForeignKey("ProductoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -1006,6 +1034,11 @@ namespace ECommerce.Infrastructure.Data.Migrations
                     b.Navigation("Historial");
 
                     b.Navigation("SolicitudRetracto");
+                });
+
+            modelBuilder.Entity("ECommerce.Domain.Entities.Producto", b =>
+                {
+                    b.Navigation("Resenas");
                 });
 #pragma warning restore 612, 618
         }

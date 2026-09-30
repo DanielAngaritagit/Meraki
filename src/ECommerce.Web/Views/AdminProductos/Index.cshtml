@@ -7,7 +7,7 @@
 
 @await Html.PartialAsync("_AdminSubNav", "Productos")
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <h1 class="h4 mb-0">Productos</h1>
     <a asp-controller="AdminProductos" asp-action="Crear" class="btn btn-primary">+ Nuevo producto</a>
 </div>
@@ -34,13 +34,13 @@
     <table class="table align-middle table-striped">
         <thead>
             <tr>
-                <th>SKU</th>
+                <th class="d-none d-sm-table-cell">SKU</th>
                 <th>Nombre</th>
-                <th>Categoría</th>
-                <th>Marca</th>
+                <th class="d-none d-md-table-cell">Categoría</th>
+                <th class="d-none d-md-table-cell">Marca</th>
                 <th class="text-end">Precio base</th>
                 <th class="text-end">Stock</th>
-                <th>Estado</th>
+                <th class="d-none d-sm-table-cell">Estado</th>
                 <th></th>
             </tr>
         </thead>
@@ -48,10 +48,15 @@
             @foreach (var p in Model.Productos)
             {
                 <tr>
-                    <td>@p.SKU</td>
-                    <td>@p.Nombre</td>
-                    <td>@p.CategoriaNombre</td>
-                    <td>@p.MarcaNombre</td>
+                    <td class="d-none d-sm-table-cell">@p.SKU</td>
+                    <td>
+                        @p.Nombre
+                        @* En pantallas pequeñas se ocultan columnas: el dato se muestra aquí, debajo del nombre. *@
+                        <div class="small text-muted d-md-none"><span class="d-sm-none">@p.SKU · </span>@p.CategoriaNombre · @p.MarcaNombre</div>
+                        <span class="badge @(p.Activo ? "text-bg-success" : "text-bg-secondary") d-sm-none">@(p.Activo ? "Activo" : "Inactivo")</span>
+                    </td>
+                    <td class="d-none d-md-table-cell">@p.CategoriaNombre</td>
+                    <td class="d-none d-md-table-cell">@p.MarcaNombre</td>
                     <td class="text-end">$@p.PrecioBase.ToString("N0", copFormat)</td>
                     <td class="text-end">
                         @p.StockDisponible
@@ -60,7 +65,7 @@
                             <span class="badge text-bg-warning ms-1">Bajo</span>
                         }
                     </td>
-                    <td>
+                    <td class="d-none d-sm-table-cell">
                         @if (p.Activo)
                         {
                             <span class="badge text-bg-success">Activo</span>
@@ -71,6 +76,7 @@
                         }
                     </td>
                     <td class="text-end">
+                        <div class="d-flex flex-wrap justify-content-end gap-1">
                         <a asp-controller="AdminProductos" asp-action="Editar" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">Editar</a>
                         <form asp-controller="AdminProductos" asp-action="ToggleActivo" asp-route-id="@p.Id" method="post" class="d-inline">
                             <button type="submit" class="btn btn-sm btn-outline-secondary">
@@ -85,6 +91,7 @@
                                 <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Eliminar @p.Nombre">Eliminar</button>
                             </form>
                         }
+                        </div>
                     </td>
                 </tr>
             }

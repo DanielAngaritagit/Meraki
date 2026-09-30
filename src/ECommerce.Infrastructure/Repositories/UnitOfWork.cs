@@ -24,6 +24,7 @@ public class UnitOfWork : IUnitOfWork
         DerechosRetracto = new Repository<DerechoRetracto>(_context);
         Usuarios = new Repository<ApplicationUser>(_context);
         Resenas = new Repository<Resena>(_context);
+        ImagenesProducto = new Repository<ImagenProducto>(_context);
     }
 
     public IRepository<Categoria> Categorias { get; }
@@ -39,6 +40,7 @@ public class UnitOfWork : IUnitOfWork
     public IRepository<DerechoRetracto> DerechosRetracto { get; }
     public IRepository<ApplicationUser> Usuarios { get; }
     public IRepository<Resena> Resenas { get; }
+    public IRepository<ImagenProducto> ImagenesProducto { get; }
 
     public Task<int> SaveChangesAsync(CancellationToken ct = default) => _context.SaveChangesAsync(ct);
 
