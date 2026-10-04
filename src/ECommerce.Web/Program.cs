@@ -34,6 +34,31 @@ builder.Services
     .AddDefaultTokenProviders()
     .AddClaimsPrincipalFactory<ApplicationUserClaimsPrincipalFactory>();
 
+// Login con Google/Microsoft: cada proveedor se activa solo si tiene credenciales configuradas
+// (user-secrets o variables de entorno), así la app sigue arrancando sin ellas.
+var autenticacion = builder.Services.AddAuthentication();
+if (!string.IsNullOrEmpty(builder.Configuration["Authentication:Google:ClientId"]))
+{
+    autenticacion.AddGoogle(options =>
+    {
+        options.ClientId = builder.Configuration["Authentication:Google:ClientId"]!;
+        options.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"]!;
+    });
+}
+if (!string.IsNullOrEmpty(builder.Configuration["Authentication:Microsoft:ClientId"]))
+{
+    autenticacion.AddMicrosoftAccount(options =>
+    {
+        options.ClientId = builder.Configuration["Authentication:Microsoft:ClientId"]!;
+        options.ClientSecret = builder.Configuration["Authentication:Microsoft:ClientSecret"]!;
+        // Solo cuentas personales (Outlook/Hotmail/Live): ahí el correo ES la cuenta y Microsoft lo verificó.
+        // Con el endpoint "common" una cuenta corporativa de Entra puede traer un correo que su admin escribió
+        // a mano (ataque "nOAuth") y terminaríamos entregándole la cuenta de otra persona con ese correo.
+        options.AuthorizationEndpoint = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize";
+        options.TokenEndpoint = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
+    });
+}
+
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Cuenta/Login";

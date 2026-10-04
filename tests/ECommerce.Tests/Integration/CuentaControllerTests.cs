@@ -166,4 +166,18 @@ public class CuentaControllerTests : IClassFixture<CustomWebApplicationFactory>
         Assert.False(destino!.IsAbsoluteUri && destino.Host == "sitio-externo-malicioso.example.com",
             $"El login redirigió a una URL externa: {destino}");
     }
+
+    // Volver del retorno de Google/Microsoft sin una sesión externa válida (URL abierta a mano, cookie
+    // vencida o forjada) no debe iniciar sesión: solo redisplaya el login con el error.
+    [Fact]
+    public async Task LoginExternoRetorno_SinSesionExterna_NoIniciaSesion()
+    {
+        var client = _factory.ClienteSinRedireccionAutomatica();
+
+        var respuesta = await client.GetAsync("/Cuenta/LoginExternoRetorno");
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var contador = await client.GetAsync("/Carrito/Contador");
+        Assert.NotEqual(HttpStatusCode.OK, contador.StatusCode);
+    }
 }

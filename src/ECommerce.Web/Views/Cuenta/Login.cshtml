@@ -31,6 +31,8 @@
             <button type="submit" class="btn btn-primary w-100">Entrar</button>
         </form>
 
+        <partial name="_LoginExterno" model="Model.ReturnUrl" />
+
         <p class="text-center mt-3">
             ¿No tienes cuenta? <a asp-controller="Cuenta" asp-action="Registro" asp-route-returnUrl="@Model.ReturnUrl">Regístrate</a>
         </p>
