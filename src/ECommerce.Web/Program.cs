@@ -73,6 +73,7 @@ builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<IInventarioService, InventarioService>();
 builder.Services.AddScoped<IPedidoService, PedidoService>();
 builder.Services.AddScoped<IFacturaService, FacturaService>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IRetractoService, RetractoService>();
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<IResenaService, ResenaService>();

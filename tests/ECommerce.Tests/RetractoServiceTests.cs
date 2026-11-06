@@ -23,7 +23,7 @@ public class RetractoServiceTests
         return new ApplicationDbContext(options);
     }
 
-    private static async Task<(ApplicationDbContext ctx, RetractoService retractoService, Producto producto, int PedidoId, EmailSenderFalso emailSender)> CrearPedidoEntregadoAsync(int stock = 10, int cantidad = 2)
+    private static async Task<(ApplicationDbContext ctx, RetractoService retractoService, Producto producto, int PedidoId, EmailSenderFalso emailSender)> CrearPedidoEntregadoAsync(int stock = 10, int cantidad = 2, TimeProvider? reloj = null)
     {
         var ctx = CrearContexto();
 
@@ -69,7 +69,7 @@ public class RetractoServiceTests
         var configuration = new ConfigurationBuilder().Build();
         var pedidoService = new PedidoService(unitOfWork, carritoService, inventarioService, configuration, new EmailSenderFalso(), new PaymentGatewayFalso());
         var emailSender = new EmailSenderFalso();
-        var retractoService = new RetractoService(unitOfWork, configuration, emailSender);
+        var retractoService = new RetractoService(unitOfWork, configuration, emailSender, reloj);
 
         await pedidoService.ObtenerCheckoutAsync(UsuarioId);
         var confirmado = await pedidoService.ConfirmarCompraAsync(UsuarioId, new ConfirmarCheckoutRequest
@@ -122,7 +122,8 @@ public class RetractoServiceTests
     /// <summary>Encuentra, por aproximaciones sucesivas, una fecha de entrega tal que
     /// <c>PlazoRetractoCalculator.CalcularFechaLimite(entrega)</c> caiga exactamente en <paramref name="objetivo"/>.
     /// El cálculo salta fines de semana en pasos de día completo, así que no es una resta directa de
-    /// 5 días — converge en 1-2 iteraciones sin importar en qué día de la semana caiga "ahora".</summary>
+    /// 5 días. Ojo: el límite siempre cae en día hábil, así que <paramref name="objetivo"/> debe ser un día
+    /// hábil — con un sábado o domingo no hay solución (por eso los tests de borde usan <see cref="AhoraFijo"/>).</summary>
     private static DateTime EntregaParaQueElLimiteCaigaEn(DateTime objetivo)
     {
         var entrega = objetivo.AddDays(-7);
@@ -138,12 +139,16 @@ public class RetractoServiceTests
 
     // CB-012: el corte es "> fechaLimite", no ">=" — justo antes del límite todavía se puede solicitar,
     // justo después ya no. Se ubica la entrega de forma que el límite calculado caiga a ±3s de "ahora".
+    // "Ahora" es un miércoles fijo: con el reloj real, un CI corriendo en fin de semana no tiene un
+    // límite posible a ±3s (siempre cae en día hábil) y el test fallaba los sábados y domingos.
+    private static readonly DateTime AhoraFijo = new(2026, 10, 7, 15, 0, 0, DateTimeKind.Utc); // miércoles
+
     [Fact]
     public async Task SolicitarAsync_JustoAntesDelLimite_Acepta()
     {
-        var (ctx, retractoService, _, pedidoId, _) = await CrearPedidoEntregadoAsync();
+        var (ctx, retractoService, _, pedidoId, _) = await CrearPedidoEntregadoAsync(reloj: new RelojFijo(AhoraFijo));
         var entregaHistorial = await ctx.PedidoEstadoHistorial.FirstAsync(h => h.PedidoId == pedidoId && h.EstadoNuevo == EstadoPedido.Entregado);
-        entregaHistorial.Fecha = EntregaParaQueElLimiteCaigaEn(DateTime.UtcNow.AddSeconds(3));
+        entregaHistorial.Fecha = EntregaParaQueElLimiteCaigaEn(AhoraFijo.AddSeconds(3));
         await ctx.SaveChangesAsync();
 
         var resultado = await retractoService.SolicitarAsync(UsuarioId, new SolicitarRetractoRequest { PedidoId = pedidoId });
@@ -154,9 +159,9 @@ public class RetractoServiceTests
     [Fact]
     public async Task SolicitarAsync_JustoDespuesDelLimite_Rechaza()
     {
-        var (ctx, retractoService, _, pedidoId, _) = await CrearPedidoEntregadoAsync();
+        var (ctx, retractoService, _, pedidoId, _) = await CrearPedidoEntregadoAsync(reloj: new RelojFijo(AhoraFijo));
         var entregaHistorial = await ctx.PedidoEstadoHistorial.FirstAsync(h => h.PedidoId == pedidoId && h.EstadoNuevo == EstadoPedido.Entregado);
-        entregaHistorial.Fecha = EntregaParaQueElLimiteCaigaEn(DateTime.UtcNow.AddSeconds(-3));
+        entregaHistorial.Fecha = EntregaParaQueElLimiteCaigaEn(AhoraFijo.AddSeconds(-3));
         await ctx.SaveChangesAsync();
 
         var resultado = await retractoService.SolicitarAsync(UsuarioId, new SolicitarRetractoRequest { PedidoId = pedidoId });

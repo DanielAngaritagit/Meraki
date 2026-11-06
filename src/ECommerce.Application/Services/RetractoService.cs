@@ -15,13 +15,20 @@ public class RetractoService : IRetractoService
     private readonly IUnitOfWork _unitOfWork;
     private readonly IConfiguration _configuration;
     private readonly IEmailSender _emailSender;
+    private readonly TimeProvider _reloj;
 
-    public RetractoService(IUnitOfWork unitOfWork, IConfiguration configuration, IEmailSender emailSender)
+    // El reloj es inyectable para que los tests fijen "ahora": el límite del retracto siempre cae en
+    // día hábil, así que un test que lo ubique "justo antes/después de ahora" no tiene solución si el
+    // CI corre un sábado o domingo (eso tumbó el CI el domingo 4 de octubre de 2026).
+    public RetractoService(IUnitOfWork unitOfWork, IConfiguration configuration, IEmailSender emailSender, TimeProvider? reloj = null)
     {
         _unitOfWork = unitOfWork;
         _configuration = configuration;
         _emailSender = emailSender;
+        _reloj = reloj ?? TimeProvider.System;
     }
+
+    private DateTime AhoraUtc => _reloj.GetUtcNow().UtcDateTime;
 
     private string NombreTienda => _configuration["Facturacion:EmisorRazonSocial"] ?? EmisorRazonSocialPorDefecto;
 
@@ -47,13 +54,13 @@ public class RetractoService : IRetractoService
         if (fechaEntrega is null) return ResultadoOperacion.Fallo("No se encontró la fecha de entrega del pedido.");
 
         var fechaLimite = PlazoRetractoCalculator.CalcularFechaLimite(fechaEntrega.Value);
-        if (DateTime.UtcNow > fechaLimite)
+        if (AhoraUtc > fechaLimite)
             return ResultadoOperacion.Fallo("El plazo de 5 días hábiles para solicitar el retracto ya venció.");
 
         var retracto = new DerechoRetracto
         {
             PedidoId = pedido.Id,
-            FechaSolicitud = DateTime.UtcNow,
+            FechaSolicitud = AhoraUtc,
             Motivo = request.Motivo ?? string.Empty,
             Estado = EstadoRetracto.Solicitado,
             FechaLimite = fechaLimite
@@ -88,7 +95,7 @@ public class RetractoService : IRetractoService
         if (retracto is null) return ResultadoOperacion.Fallo("No existe una solicitud de retracto para este pedido.");
         if (retracto.Estado != EstadoRetracto.Solicitado) return ResultadoOperacion.Fallo("Esta solicitud ya fue resuelta.");
 
-        retracto.FechaResolucion = DateTime.UtcNow;
+        retracto.FechaResolucion = AhoraUtc;
         retracto.Observacion = request.Observacion;
 
         if (request.Aprobar)
@@ -98,7 +105,7 @@ public class RetractoService : IRetractoService
             var pedido = retracto.Pedido;
             var estadoAnterior = pedido.Estado;
             pedido.Estado = EstadoPedido.Reembolsado;
-            pedido.FechaActualizacion = DateTime.UtcNow;
+            pedido.FechaActualizacion = AhoraUtc;
             _unitOfWork.Pedidos.Update(pedido);
 
             await _unitOfWork.PedidoEstadoHistorial.AddAsync(new PedidoEstadoHistorial
@@ -106,7 +113,7 @@ public class RetractoService : IRetractoService
                 PedidoId = pedido.Id,
                 EstadoAnterior = estadoAnterior,
                 EstadoNuevo = EstadoPedido.Reembolsado,
-                Fecha = DateTime.UtcNow,
+                Fecha = AhoraUtc,
                 Observacion = "Aprobado por derecho de retracto."
             }, ct);
 
