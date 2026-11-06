@@ -237,6 +237,41 @@
         var inputUrl = document.getElementById('ImagenUrl');
         if (inputUrl) inputUrl.addEventListener('input', actualizarPreview);
 
+        // Subir una foto desde el equipo: se guarda en la base y el campo queda con su URL.
+        var btnArchivo = document.getElementById('btn-subir-archivo');
+        var inputArchivo = document.getElementById('input-subir-archivo');
+        if (btnArchivo && inputArchivo) {
+            btnArchivo.addEventListener('click', function () { inputArchivo.click(); });
+            inputArchivo.addEventListener('change', function () {
+                var archivo = inputArchivo.files && inputArchivo.files[0];
+                if (!archivo) return;
+                if (archivo.size > 8 * 1024 * 1024) {
+                    setEstado('La imagen supera el tamaño máximo permitido (8 MB).', true);
+                    inputArchivo.value = '';
+                    return;
+                }
+                var datos = new FormData();
+                datos.append('archivo', archivo);
+                btnArchivo.disabled = true;
+                setEstado('Subiendo imagen...');
+                fetch('/Admin/Productos/ImagenArchivo', {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': tokenCsrf() },
+                    body: datos
+                })
+                    .then(function (r) {
+                        if (!r.ok) throw new Error('el servidor respondió ' + r.status);
+                        return r.json();
+                    })
+                    .then(aplicarResultadoImagen)
+                    .catch(manejarError)
+                    .finally(function () {
+                        btnArchivo.disabled = false;
+                        inputArchivo.value = '';
+                    });
+            });
+        }
+
         var btnPhotos = document.getElementById('btn-google-photos');
         var btnDrive = document.getElementById('btn-google-drive');
 

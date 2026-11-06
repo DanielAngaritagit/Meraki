@@ -133,6 +133,19 @@ public class AdminProductosController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpPost("ImagenArchivo")]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(9 * 1024 * 1024)] // 8 MB de imagen + margen del multipart; el servicio valida los 8 MB exactos
+    public async Task<IActionResult> ImagenArchivo(IFormFile? archivo, CancellationToken ct)
+    {
+        if (archivo is null || archivo.Length == 0)
+            return Json(ImportarImagenResultado.Fallo("Selecciona una imagen."));
+
+        await using var contenido = archivo.OpenReadStream();
+        var resultado = await _imagenImportService.GuardarArchivoAsync(contenido, archivo.Length, ct);
+        return ResultadoImagenJson(resultado);
+    }
+
     [HttpPost("ImagenGoogleDrive")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ImagenGoogleDrive([FromBody] GoogleDriveImagenRequest request, CancellationToken ct)

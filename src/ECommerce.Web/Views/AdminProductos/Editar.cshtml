@@ -43,6 +43,10 @@
                 <span asp-validation-for="ImagenUrl" class="text-danger small"></span>
                 <div class="d-flex flex-wrap gap-2 mt-2" id="imagen-importar-botones"
                      data-google-client-id="@ViewBag.GoogleClientId">
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-subir-archivo">
+                        Subir desde mi equipo
+                    </button>
+                    <input type="file" id="input-subir-archivo" accept="image/jpeg,image/png,image/webp,image/gif" class="d-none" aria-label="Seleccionar foto del producto" />
                     <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-google-photos"
                             disabled="@(string.IsNullOrEmpty((string)ViewBag.GoogleClientId))"
                             title="@(string.IsNullOrEmpty((string)ViewBag.GoogleClientId) ? "Selector de Google no configurado" : "")">

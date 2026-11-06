@@ -94,6 +94,45 @@ public class ImagenProductoImportServiceTests : IDisposable
         Assert.False(handler.Invocado);
     }
 
+    private static readonly byte[] FirmaPng = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D];
+
+    [Fact]
+    public async Task GuardarArchivoAsync_ConPngValido_LoGuardaConElTipoDetectadoYDevuelveUrl()
+    {
+        var servicio = CrearServicio(new HandlerFalso(_ => throw new InvalidOperationException("No debe llamar a la red.")));
+
+        var resultado = await servicio.GuardarArchivoAsync(new MemoryStream(FirmaPng), FirmaPng.Length);
+
+        Assert.True(resultado.Exitoso);
+        var imagen = Assert.Single(_ctx.ImagenesProducto);
+        Assert.Equal("image/png", imagen.ContentType);
+        Assert.Equal($"/imagenes/{imagen.Id}", resultado.Url);
+    }
+
+    // El tipo sale de los bytes, no del nombre: un texto renombrado a .jpg no es una imagen.
+    [Fact]
+    public async Task GuardarArchivoAsync_ConArchivoQueNoEsImagen_FallaYNoGuardaNada()
+    {
+        var servicio = CrearServicio(new HandlerFalso(_ => throw new InvalidOperationException("No debe llamar a la red.")));
+        var bytes = System.Text.Encoding.UTF8.GetBytes("<script>alert(1)</script>");
+
+        var resultado = await servicio.GuardarArchivoAsync(new MemoryStream(bytes), bytes.Length);
+
+        Assert.False(resultado.Exitoso);
+        Assert.Empty(_ctx.ImagenesProducto);
+    }
+
+    [Fact]
+    public async Task GuardarArchivoAsync_ExcedeTamanioMaximo_FallaSinLeerNiGuardar()
+    {
+        var servicio = CrearServicio(new HandlerFalso(_ => throw new InvalidOperationException("No debe llamar a la red.")));
+
+        var resultado = await servicio.GuardarArchivoAsync(new MemoryStream(FirmaPng), 9L * 1024 * 1024);
+
+        Assert.False(resultado.Exitoso);
+        Assert.Empty(_ctx.ImagenesProducto);
+    }
+
     [Fact]
     public async Task DescargarDesdeGooglePhotos_PideLaFotoRedimensionada()
     {
