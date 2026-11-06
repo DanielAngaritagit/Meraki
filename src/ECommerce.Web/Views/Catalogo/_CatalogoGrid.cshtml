@@ -20,71 +20,81 @@
 
 @if (Model.Resultado.Items.Count == 0)
 {
-    <div class="alert alert-secondary" role="alert">
-        No se encontraron productos con esos filtros.
+    <div class="surface empty-state" role="status">
+        <div class="empty-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </div>
+        <h3 class="h5">No encontramos productos</h3>
+        <p>Prueba con otra búsqueda o quita algunos filtros para ver más opciones.</p>
+        <a asp-controller="Catalogo" asp-action="Index" class="btn btn-primary">Ver toda la colección</a>
     </div>
 }
 else
 {
-    <p class="text-muted small mb-3">@Model.Resultado.TotalCount producto(s) encontrado(s)</p>
+    <p class="result-count">@Model.Resultado.TotalCount producto@(Model.Resultado.TotalCount == 1 ? "" : "s")</p>
 
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+    <div class="row row-cols-2 row-cols-md-3 g-3 g-md-4">
+        @{ var indice = 0; }
         @foreach (var p in Model.Resultado.Items)
         {
             <div class="col">
-                <div class="card h-100 shadow-sm">
-                    @if (!string.IsNullOrWhiteSpace(p.ImagenUrl))
-                    {
-                        <img src="@p.ImagenUrl" class="card-img-top" alt="@p.Nombre" style="object-fit:cover; height:180px;" />
-                    }
-                    else
-                    {
-                        <div class="bg-light d-flex align-items-center justify-content-center text-muted" style="height:180px;">
-                            Sin imagen
-                        </div>
-                    }
-                    <div class="card-body d-flex flex-column">
-                        <div class="mb-1">
-                            <span class="badge text-bg-light">@p.CategoriaNombre</span>
-                            <span class="badge text-bg-light">@p.MarcaNombre</span>
+                <article class="product-card @(p.Agotado ? "is-soldout" : "")" style="animation-delay:@(Math.Min(indice++, 8) * 45)ms">
+                    <div class="product-media">
+                        @if (!string.IsNullOrWhiteSpace(p.ImagenUrl))
+                        {
+                            <img src="@p.ImagenUrl" alt="@p.Nombre" loading="lazy" decoding="async" />
+                        }
+                        else
+                        {
+                            <div class="product-placeholder">
+                                <img src="~/img/logo-meraki-icono.png" alt="" />
+                            </div>
+                        }
+                        <div class="product-flags">
                             @if (p.Agotado)
                             {
-                                <span class="badge text-bg-danger">Agotado</span>
+                                <span class="flag flag-soldout">Agotado</span>
                             }
                             else if (p.StockBajoMinimo)
                             {
-                                <span class="badge text-bg-warning">Pocas unidades</span>
+                                <span class="flag flag-low">¡Últimas unidades!</span>
                             }
                         </div>
-                        <h3 class="h6 card-title">@p.Nombre</h3>
+                    </div>
+                    <div class="product-body">
+                        <div class="product-meta">@p.CategoriaNombre · @p.MarcaNombre</div>
+                        <h3 class="product-name">
+                            <a asp-controller="Catalogo" asp-action="Detalle" asp-route-id="@p.Id">@p.Nombre</a>
+                        </h3>
                         @if (p.CantidadResenas > 0)
                         {
-                            <p class="mb-1 d-flex align-items-center gap-1 small">
+                            <div class="product-rating">
                                 @await Html.PartialAsync("_Estrellas", p.CalificacionPromedio ?? 0)
-                                <span class="text-muted">(@p.CantidadResenas)</span>
-                            </p>
+                                <span class="text-body-secondary">(@p.CantidadResenas)</span>
+                            </div>
                         }
-                        <p class="fs-5 fw-bold mb-0 mt-auto">$@p.PrecioConIVA.ToString("N0", copFormat)</p>
-                        <div class="d-grid gap-2">
-                            <button type="button" class="btn btn-primary btn-agregar-carrito" data-producto-id="@p.Id" data-cantidad="1" @(p.Agotado ? "disabled" : "")>
-                                Agregar al carrito
+                        <div class="product-foot">
+                            <span class="product-price">$@p.PrecioConIVA.ToString("N0", copFormat)</span>
+                            <button type="button" class="btn btn-primary btn-sm btn-agregar-carrito" data-producto-id="@p.Id" data-cantidad="1"
+                                    aria-label="Agregar @p.Nombre al carrito" @(p.Agotado ? "disabled" : "")>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+                                <span class="lbl">@(p.Agotado ? "Agotado" : "Agregar")</span>
                             </button>
-                            <a asp-controller="Catalogo" asp-action="Detalle" asp-route-id="@p.Id" class="btn btn-outline-primary">Ver detalle</a>
                         </div>
                     </div>
-                </div>
+                </article>
             </div>
         }
     </div>
 
     @if (Model.Resultado.TotalPages > 1)
     {
-        <nav aria-label="Paginación de catálogo" class="mt-4">
+        <nav aria-label="Paginación de catálogo" class="mt-5">
             <ul class="pagination justify-content-center" id="catalogo-paginacion">
                 @for (var i = 1; i <= Model.Resultado.TotalPages; i++)
                 {
                     <li class="page-item @(i == Model.Resultado.Page ? "active" : "")">
-                        <a class="page-link" data-page="@i"
+                        <a class="page-link" data-page="@i" aria-current="@(i == Model.Resultado.Page ? "page" : null)"
                            asp-controller="Catalogo" asp-action="Index" asp-all-route-data="RouteDataParaPagina(i)">@i</a>
                     </li>
                 }

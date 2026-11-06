@@ -5,7 +5,12 @@
     var copFormat = CultureInfo.GetCultureInfo("es-CO");
 }
 
-<h1 class="h4 mb-4">Finalizar compra</h1>
+<div class="steps mt-2" aria-label="Pasos de la compra">
+    <span class="step done"><span class="dot">✓</span>Carrito</span><span class="bar"></span>
+    <span class="step current"><span class="dot">2</span>Envío</span><span class="bar"></span>
+    <span class="step"><span class="dot">3</span>Pago</span>
+</div>
+<h1 class="page-title">Finalizar compra</h1>
 
 @if (!string.IsNullOrWhiteSpace(Model.ErrorReserva))
 {
@@ -27,11 +32,12 @@ else
     <div class="alert alert-danger">@TempData["ErrorConfirmar"]</div>
 }
 
-<div class="row">
+<div class="row g-4">
     <div class="col-lg-7">
-        <h2 class="h6 text-uppercase text-muted">Resumen del pedido</h2>
-        <div class="table-responsive mb-4">
-            <table class="table">
+        <div class="surface p-3 p-md-4 mb-4">
+        <h2 class="h5 mb-3">Resumen del pedido</h2>
+        <div class="table-responsive">
+            <table class="table mb-0">
                 <thead>
                     <tr>
                         <th>Producto</th>
@@ -51,8 +57,10 @@ else
                 </tbody>
             </table>
         </div>
+        </div>
 
-        <h2 class="h6 text-uppercase text-muted">Dirección de envío</h2>
+        <div class="surface p-3 p-md-4">
+        <h2 class="h5 mb-3">Dirección de envío</h2>
 
         <form asp-controller="Checkout" asp-action="Confirmar" method="post" id="form-confirmar">
             @if (Model.Direcciones.Count == 0)
@@ -64,7 +72,7 @@ else
                 <div class="mb-3">
                     @foreach (var direccion in Model.Direcciones)
                     {
-                        <div class="form-check border rounded p-3 mb-2">
+                        <div class="form-check border address-option mb-2">
                             <input class="form-check-input" type="radio" name="DireccionEnvioId" id="dir-@direccion.Id"
                                    value="@direccion.Id" checked="@(direccion == Model.Direcciones.First())" />
                             <label class="form-check-label" for="dir-@direccion.Id">
@@ -84,13 +92,13 @@ else
                 <p class="text-muted small mb-0">Al confirmar, te llevamos a Wompi para pagar con tarjeta, PSE, Nequi u otros medios disponibles.</p>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-lg" @(Model.Direcciones.Count == 0 || !string.IsNullOrWhiteSpace(Model.ErrorReserva) ? "disabled" : "")>
+            <button type="submit" class="btn btn-gold btn-lg w-100" @(Model.Direcciones.Count == 0 || !string.IsNullOrWhiteSpace(Model.ErrorReserva) ? "disabled" : "")>
                 Pagar con Wompi
             </button>
         </form>
 
-        <details class="mt-4">
-            <summary class="text-primary" style="cursor:pointer;">+ Agregar nueva dirección</summary>
+        <details class="mt-4 pt-3 border-top add-address" @(Model.Direcciones.Count == 0 ? "open" : "")>
+            <summary>+ Agregar nueva dirección</summary>
             <form asp-controller="Checkout" asp-action="AgregarDireccion" method="post" class="row g-3 mt-2">
                 <div class="col-md-6">
                     <label class="form-label">Nombre del destinatario</label>
@@ -125,22 +133,22 @@ else
                 </div>
             </form>
         </details>
+        </div>
     </div>
 
     <div class="col-lg-5">
-        <div class="card bg-light border-0">
-            <div class="card-body">
-                <h2 class="h6 text-uppercase text-muted">Total a pagar</h2>
-                <div class="d-flex justify-content-between">
-                    <span>Subtotal</span>
+        <div class="surface summary-card summary-sticky">
+            <div>
+                <h2 class="h5 mb-3">Total a pagar</h2>
+                <div class="summary-row">
+                    <span class="text-body-secondary">Subtotal</span>
                     <span>$@Model.Carrito.Subtotal.ToString("N0", copFormat)</span>
                 </div>
-                <div class="d-flex justify-content-between">
-                    <span>Envío</span>
+                <div class="summary-row">
+                    <span class="text-body-secondary">Envío</span>
                     <span>$@Model.CostoEnvio.ToString("N0", copFormat)</span>
                 </div>
-                <hr />
-                <div class="d-flex justify-content-between fs-5 fw-bold">
+                <div class="summary-row summary-total">
                     <span>Total</span>
                     <span>$@Model.TotalConEnvio.ToString("N0", copFormat)</span>
                 </div>

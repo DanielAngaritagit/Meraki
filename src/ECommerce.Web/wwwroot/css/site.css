@@ -1,147 +1,791 @@
-/* ===== Marca Meraki Shop ===== */
+/* =====================================================================
+   MERAKI SHOP — Sistema de diseño
+   Paleta: negro de marca (logo) + marfil cálido + dorado "fénix" como único
+   acento. El dorado es complementario cálido del negro/gris frío del logo y
+   evoca el fuego del fénix. Reglas de contraste (WCAG AA):
+     - Texto negro sobre marfil/blanco ............ ~18:1
+     - Dorado (#D4A24C) SOLO como fondo con texto negro (~9:1) o como texto
+       sobre negro (~8.5:1). Nunca como texto sobre fondo claro.
+     - Para texto dorado sobre claro se usa --gold-text (#7E5A17, ~6:1).
+   ===================================================================== */
 :root {
-  --brand-black: #1A1A1A;        /* negro neutro — botones, navbar, footer, texto/enlaces */
-  --brand-black-hover: #333333;  /* estado hover de botones sólidos */
-  --brand-black-active: #000000; /* estado presionado */
-  --brand-gray-hover: #555555;   /* hover de enlaces de texto sobre blanco */
+  --ink: #121212;
+  --ink-2: #1c1c1c;
+  --ink-3: #2a2a2a;
+  --paper: #faf8f5;
+  --surface: #ffffff;
+  --surface-2: #f3efe9;
+  --line: #e7e2da;
+  --muted: #625d55;
+  --gold: #d4a24c;
+  --gold-hover: #e2b766;
+  --gold-text: #7e5a17;
+  --gold-soft: #f6ead2;
+  --danger: #b42318;
+  --success: #1e7a46;
 
-  /* Bootstrap 5.3 expone casi todo por variables CSS: remapear estas alcanza la mayoría de componentes.
-     Negro sobre blanco (y blanco sobre negro) da el contraste máximo posible (~19:1) — a diferencia del
-     naranja de Deliany, acá NO hace falta una variante "oscurecida" aparte para texto vs. fondo: el mismo
-     negro funciona para los dos casos. */
-  --bs-primary: var(--brand-black);
-  --bs-primary-rgb: 26, 26, 26;
-  --bs-link-color: var(--brand-black);
-  --bs-link-color-rgb: 26, 26, 26;
-  --bs-link-hover-color: var(--brand-gray-hover);
-  --bs-link-hover-color-rgb: 85, 85, 85;
-  --bs-dark: var(--brand-black);
-  --bs-dark-rgb: 26, 26, 26;
-}
+  --radius-sm: .5rem;
+  --radius: .875rem;
+  --radius-lg: 1.25rem;
+  --shadow-sm: 0 1px 2px rgba(18, 18, 18, .06), 0 1px 3px rgba(18, 18, 18, .05);
+  --shadow: 0 6px 20px -6px rgba(18, 18, 18, .14);
+  --shadow-lg: 0 18px 40px -12px rgba(18, 18, 18, .25);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --font-display: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --nav-h: 68px;
 
-/* Bootstrap "hornea" el fondo de .btn-primary como hex literal en sus propias variables locales
-   (--bs-btn-bg, etc.) al compilar — NO lo deriva de --bs-primary en tiempo de ejecución. Remapear
-   --bs-primary arriba no le pega a los botones sólidos; hay que sobreescribir esas variables locales
-   directamente. El texto blanco por defecto de Bootstrap ya es correcto sobre este negro, no hace
-   falta tocar --bs-btn-color como sí hubo que hacer con el naranja de Deliany. */
-.btn-primary {
-  --bs-btn-bg: var(--brand-black);
-  --bs-btn-border-color: var(--brand-black);
-  --bs-btn-hover-bg: var(--brand-black-hover);
-  --bs-btn-hover-border-color: var(--brand-black-hover);
-  --bs-btn-active-bg: var(--brand-black-active);
-  --bs-btn-active-border-color: var(--brand-black-active);
-  --bs-btn-disabled-bg: var(--brand-black);
-  --bs-btn-disabled-border-color: var(--brand-black);
-}
+  /* Compatibilidad con nombres previos (chat-asistente.css los usa) */
+  --brand-black: var(--ink);
+  --brand-black-hover: var(--ink-3);
+  --brand-black-active: #000;
+  --brand-gray-hover: #555;
 
-/* .btn-outline-primary también hornea su color en local vars (--bs-btn-color, etc.) */
-.btn-outline-primary {
-  --bs-btn-color: var(--brand-black);
-  --bs-btn-border-color: var(--brand-black);
-  --bs-btn-hover-bg: var(--brand-black);
-  --bs-btn-hover-border-color: var(--brand-black);
-  --bs-btn-active-bg: var(--brand-black-active);
-  --bs-btn-active-border-color: var(--brand-black-active);
-  --bs-btn-disabled-color: var(--brand-black);
-  --bs-btn-disabled-border-color: var(--brand-black);
-}
-
-.navbar-meraki {
-  background-color: var(--brand-black);
-}
-.navbar-meraki .navbar-brand,
-.navbar-meraki .nav-link,
-.navbar-meraki .navbar-toggler-icon {
-  color: #fff;
-}
-.navbar-meraki .nav-link:hover,
-.navbar-meraki .nav-link:focus {
-  color: rgba(255, 255, 255, 0.7);
-}
-.navbar-meraki .navbar-toggler {
-  border-color: rgba(255, 255, 255, 0.4);
-}
-.navbar-meraki .navbar-toggler-icon {
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(255,255,255,0.85)' stroke-width='2' stroke-linecap='round' stroke-miterlimit='10' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+  /* Remapeo de Bootstrap 5.3 */
+  --bs-body-bg: var(--paper);
+  --bs-body-color: var(--ink);
+  --bs-body-font-family: var(--font-body);
+  --bs-secondary-color: var(--muted);
+  --bs-border-color: var(--line);
+  --bs-border-radius: var(--radius-sm);
+  --bs-border-radius-lg: var(--radius);
+  --bs-primary: var(--ink);
+  --bs-primary-rgb: 18, 18, 18;
+  --bs-dark: var(--ink);
+  --bs-dark-rgb: 18, 18, 18;
+  --bs-link-color: var(--ink);
+  --bs-link-color-rgb: 18, 18, 18;
+  --bs-link-hover-color: var(--gold-text);
+  --bs-link-hover-color-rgb: 126, 90, 23;
+  --bs-focus-ring-color: rgba(212, 162, 76, .45);
 }
 
-/* El logo tiene fondo blanco sólido (no hay versión transparente) — se le pone una placa blanca
-   redondeada para que se vea intencional sobre el navbar negro, en vez de un rectángulo suelto. */
-.navbar-brand-logo {
-  height: 40px;
-  width: 40px;
-  object-fit: cover;
-  border-radius: 10px;
-  background-color: #fff;
-  padding: 2px;
+html { font-size: 15px; scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h) + 1rem); }
+@media (min-width: 768px) { html { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 
-footer.footer {
-  background-color: var(--brand-black);
-  color: rgba(255, 255, 255, 0.75) !important;
-  border-color: rgba(255, 255, 255, 0.15) !important; /* Bootstrap aplica .border-top con !important */
-}
-footer.footer a {
-  color: #fff;
-}
-/* ===== Fin marca Meraki Shop ===== */
-
-html {
-  font-size: 14px;
-}
-
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem var(--brand-black);
-}
-
-/* Footer abajo sin position:absolute: el body es una columna flex y el contenido ocupa el
-   espacio sobrante. Así el footer crece si sus enlaces bajan a otra línea, sin tapar nada. */
 body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip; /* ningún elemento decorativo genera scroll horizontal */
+}
+body > .page-main { flex: 1 0 auto; }
+
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6, .display-font {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -.015em;
+}
+img { max-width: 100%; }
+a { text-decoration-thickness: 1px; text-underline-offset: 3px; transition: color .15s ease; }
+::selection { background: var(--gold); color: var(--ink); }
+
+.eyebrow {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--gold-text);
+}
+.text-gold { color: var(--gold) !important; }
+.page-title { font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.1rem); margin-bottom: 1.5rem; }
+
+/* Reserva espacio para el botón flotante del chat */
+main { padding-bottom: 5.5rem !important; }
+
+/* ---------- Botones ---------- */
+.btn {
+  --bs-btn-font-weight: 600;
+  --bs-btn-padding-x: 1.15rem;
+  --bs-btn-padding-y: .6rem;
+  --bs-btn-border-radius: 999px;
+  --bs-btn-font-size: .95rem;
+  transition: background-color .18s ease, color .18s ease, border-color .18s ease, transform .18s var(--ease), box-shadow .18s ease;
+}
+.btn-sm { --bs-btn-padding-x: .85rem; --bs-btn-padding-y: .35rem; --bs-btn-font-size: .85rem; }
+.btn-lg { --bs-btn-padding-x: 1.6rem; --bs-btn-padding-y: .8rem; --bs-btn-font-size: 1.02rem; }
+.btn:not(:disabled):active { transform: scale(.97); }
+
+.btn-primary {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--ink);
+  --bs-btn-border-color: var(--ink);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--ink-3);
+  --bs-btn-hover-border-color: var(--ink-3);
+  --bs-btn-active-bg: #000;
+  --bs-btn-active-border-color: #000;
+  --bs-btn-disabled-bg: #8f8a83;
+  --bs-btn-disabled-border-color: #8f8a83;
+  --bs-btn-disabled-color: #fff;
+}
+.btn-primary:not(:disabled):hover { box-shadow: var(--shadow); }
+
+.btn-outline-primary {
+  --bs-btn-color: var(--ink);
+  --bs-btn-border-color: var(--ink);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--ink);
+  --bs-btn-hover-border-color: var(--ink);
+  --bs-btn-active-bg: #000;
+  --bs-btn-active-border-color: #000;
+  --bs-btn-active-color: #fff;
+  --bs-btn-disabled-color: #8f8a83;
+  --bs-btn-disabled-border-color: #cfc9c0;
 }
 
-body > .container {
-  flex: 1 0 auto;
+.btn-gold {
+  --bs-btn-color: var(--ink);
+  --bs-btn-bg: var(--gold);
+  --bs-btn-border-color: var(--gold);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-hover-bg: var(--gold-hover);
+  --bs-btn-hover-border-color: var(--gold-hover);
+  --bs-btn-active-color: var(--ink);
+  --bs-btn-active-bg: #c4923d;
+  --bs-btn-active-border-color: #c4923d;
+}
+.btn-gold:hover { box-shadow: 0 8px 24px -8px rgba(212, 162, 76, .7); }
+
+.btn-ghost-light {
+  --bs-btn-color: #fff;
+  --bs-btn-border-color: rgba(255, 255, 255, .35);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-hover-bg: #fff;
+  --bs-btn-hover-border-color: #fff;
+  --bs-btn-active-color: var(--ink);
+  --bs-btn-active-bg: #eee;
 }
 
-/* Reserva espacio para el botón flotante del chat (56px + margen), para que no tape
-   el último botón ni el último campo de la página. */
-main {
-  padding-bottom: 5.5rem !important;
+.btn-outline-secondary {
+  --bs-btn-color: var(--ink);
+  --bs-btn-border-color: var(--line);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-hover-bg: var(--surface-2);
+  --bs-btn-hover-border-color: #d6cfc4;
+  --bs-btn-active-color: var(--ink);
+  --bs-btn-active-bg: #e9e3da;
+  --bs-btn-active-border-color: #d6cfc4;
 }
 
-footer.footer .container {
-  padding-right: 5rem; /* los enlaces no quedan debajo del botón del chat */
+/* Foco visible y consistente (teclado) */
+.btn:focus-visible, .form-control:focus, .form-select:focus, .form-check-input:focus,
+.btn-link.nav-link:focus-visible, .page-link:focus, a:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 .15rem #fff, 0 0 0 .32rem var(--gold) !important;
 }
 
-/* Pestañas del panel admin: en pantallas angostas se desplazan en horizontal en vez de
-   partirse en varias filas. */
-.nav-scroll {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
+/* ---------- Formularios ---------- */
+.form-control, .form-select {
+  border-radius: var(--radius-sm);
+  border-color: var(--line);
+  padding: .65rem .9rem;
+  background-color: var(--surface);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.form-control:hover, .form-select:hover { border-color: #d3ccc1; }
+.form-control:focus, .form-select:focus { border-color: var(--gold); }
+.form-label { font-weight: 600; font-size: .88rem; margin-bottom: .4rem; }
+.form-check-input:checked { background-color: var(--ink); border-color: var(--ink); }
+.input-group > .btn { border-radius: var(--radius-sm); }
+.input-group > .form-control { border-radius: 0; }
+.input-group > .btn:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.input-group > .btn:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+input[type=number].text-center { -moz-appearance: textfield; }
+input[type=number].text-center::-webkit-inner-spin-button,
+input[type=number].text-center::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder { color: var(--bs-secondary-color); text-align: end; }
+.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder { text-align: start; }
+
+/* ---------- Tarjetas, tablas, alertas, badges ---------- */
+.card { border-color: var(--line); border-radius: var(--radius); background: var(--surface); }
+.card.bg-light, .bg-light { background-color: var(--surface-2) !important; }
+.surface {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 
-.nav-scroll .nav-link {
+.table { --bs-table-bg: transparent; --bs-table-striped-bg: rgba(18, 18, 18, .025); --bs-table-hover-bg: rgba(212, 162, 76, .08); }
+.table > thead th {
+  font-family: var(--font-display);
+  font-size: .72rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+  border-bottom-width: 1px;
   white-space: nowrap;
 }
+.table-responsive { border-radius: var(--radius); }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+.alert { border-radius: var(--radius); border-width: 1px; }
+.alert-secondary { background: var(--surface-2); border-color: var(--line); color: var(--ink); }
+
+.badge { font-weight: 600; letter-spacing: .02em; padding: .4em .7em; border-radius: 999px; }
+.badge.text-bg-light { background: var(--surface-2) !important; color: var(--ink) !important; }
+.badge.text-bg-primary { background: var(--ink) !important; }
+
+.text-warning { color: var(--gold) !important; } /* estrellas */
+
+/* Paginación */
+.pagination { --bs-pagination-border-radius: 999px; gap: .35rem; flex-wrap: wrap; }
+.page-link {
+  border-radius: 999px !important;
+  min-width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  border-color: var(--line);
+  font-weight: 600;
+}
+.page-link:hover { background: var(--surface-2); color: var(--ink); }
+.page-item.active .page-link { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+/* Pestañas admin: scroll horizontal en pantallas angostas */
+.nav-scroll { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.nav-scroll .nav-link { white-space: nowrap; }
+.nav-tabs { border-color: var(--line); }
+.nav-tabs .nav-link { color: var(--muted); font-weight: 600; border: none; border-bottom: 2px solid transparent; }
+.nav-tabs .nav-link:hover { color: var(--ink); border-bottom-color: var(--line); }
+.nav-tabs .nav-link.active { color: var(--ink); background: transparent; border-bottom-color: var(--gold); }
+.nav-pills .nav-link.active, .nav-pills .show > .nav-link { background-color: var(--ink); color: #fff; }
+
+/* =====================================================================
+   BARRA DE ANUNCIOS + NAVBAR
+   ===================================================================== */
+.announce-bar {
+  background: #000;
+  color: rgba(255, 255, 255, .82);
+  font-size: .78rem;
+  letter-spacing: .03em;
+  text-align: center;
+  padding: .45rem 1rem;
+}
+.announce-bar strong { color: var(--gold); font-weight: 600; }
+.announce-bar .sep { margin: 0 .75rem; opacity: .35; }
+
+.site-header { position: sticky; top: 0; z-index: 1030; }
+.navbar-meraki {
+  /* Opaco a propósito: un fondo translúcido con backdrop-filter aísla el mix-blend-mode del logo
+     y deja ver su recuadro. */
+  background: var(--ink);
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
+  min-height: var(--nav-h);
+  padding-top: .5rem;
+  padding-bottom: .5rem;
+}
+.navbar-meraki .navbar-brand { display: flex; align-items: center; gap: .6rem; color: #fff; margin-right: 1.5rem; }
+/* El icono del logo es negro sobre blanco: invertido + "screen" queda como fénix blanco sobre el navbar */
+.brand-mark { width: 40px; height: 40px; flex: none; object-fit: contain; filter: invert(1) contrast(1.15); mix-blend-mode: screen; }
+.brand-word { display: flex; flex-direction: column; line-height: 1; }
+.brand-word b { font-family: var(--font-display); font-weight: 800; letter-spacing: .22em; font-size: 1.05rem; }
+.brand-word small { font-family: var(--font-display); font-weight: 600; letter-spacing: .42em; font-size: .55rem; color: var(--gold); margin-top: .25rem; }
+
+.navbar-meraki .nav-link {
+  color: rgba(255, 255, 255, .78);
+  font-weight: 500;
+  font-size: .95rem;
+  position: relative;
+  padding: .5rem .85rem !important;
+}
+.navbar-meraki .nav-link:hover, .navbar-meraki .nav-link:focus-visible { color: #fff; }
+.navbar-meraki .nav-link.active { color: #fff; }
+@media (min-width: 992px) {
+  .navbar-meraki .nav-main .nav-link::after {
+    content: "";
+    position: absolute;
+    left: .85rem; right: .85rem; bottom: .2rem;
+    height: 2px;
+    background: var(--gold);
+    border-radius: 2px;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .25s var(--ease);
+  }
+  .navbar-meraki .nav-main .nav-link:hover::after,
+  .navbar-meraki .nav-main .nav-link.active::after { transform: scaleX(1); }
+}
+.nav-admin-pill {
+  border: 1px solid rgba(212, 162, 76, .5);
+  border-radius: 999px;
+  color: var(--gold) !important;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+.navbar-meraki .navbar-toggler { border: 1px solid rgba(255, 255, 255, .25); border-radius: .6rem; padding: .4rem .55rem; }
+.navbar-meraki .navbar-toggler:focus { box-shadow: 0 0 0 .2rem rgba(212, 162, 76, .5); }
+.navbar-meraki .navbar-toggler-icon {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(255,255,255,0.9)' stroke-width='2' stroke-linecap='round' stroke-miterlimit='10' d='M4 8h22M4 15h22M4 22h22'/%3e%3c/svg%3e");
 }
+
+.nav-icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+}
+.nav-icon-btn svg { width: 22px; height: 22px; }
+.cart-badge {
+  position: absolute;
+  top: .05rem;
+  left: 1.6rem;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 .3rem;
+  font-size: .68rem;
+  line-height: 1.15rem;
+  font-weight: 700;
+  text-align: center;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--ink);
+  box-shadow: 0 0 0 2px var(--ink);
+  animation: badge-pop .35s var(--ease);
+}
+@keyframes badge-pop { from { transform: scale(.4); } to { transform: scale(1); } }
+
+.user-avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: .85rem;
+  font-family: var(--font-display);
+}
+.dropdown-menu {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  padding: .4rem;
+  --bs-dropdown-link-active-bg: var(--ink);
+}
+.dropdown-item { border-radius: .5rem; padding: .55rem .8rem; font-weight: 500; }
+
+/* Menú móvil */
+@media (max-width: 991.98px) {
+  .navbar-meraki .navbar-collapse {
+    margin-top: .75rem;
+    padding: .5rem 0 1rem;
+    border-top: 1px solid rgba(255, 255, 255, .08);
+    max-height: calc(100vh - var(--nav-h) - 2rem);
+    overflow-y: auto;
+  }
+  .navbar-meraki .nav-link { padding: .8rem .25rem !important; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+  .navbar-meraki .nav-admin-pill { border: none; border-bottom: 1px solid rgba(255, 255, 255, .06); border-radius: 0; }
+  .nav-actions .btn { width: 100%; margin-top: .75rem; }
+  .cart-badge { left: 1.4rem; }
+  .navbar-meraki .dropdown-menu { background: var(--ink-2); border-color: rgba(255,255,255,.08); box-shadow: none; }
+  .navbar-meraki .dropdown-item { color: rgba(255,255,255,.85); }
+  .navbar-meraki .dropdown-item:hover { background: rgba(255,255,255,.08); color: #fff; }
+}
+/* Carrito visible siempre en móvil, al lado del botón de menú */
+.nav-cart-mobile { color: #fff; margin-left: auto; margin-right: .5rem; padding: .5rem; }
+.nav-cart-mobile .cart-badge { top: .1rem; left: 1.45rem; }
+
+/* =====================================================================
+   HERO
+   ===================================================================== */
+.hero {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(60% 80% at 85% 40%, rgba(212, 162, 76, .22), transparent 60%),
+    radial-gradient(50% 60% at 10% 110%, rgba(212, 162, 76, .10), transparent 60%),
+    linear-gradient(180deg, var(--ink) 0%, #0b0b0b 100%);
+  color: #fff;
+  overflow: hidden;
+}
+.hero::before { /* textura de grano sutil */
+  content: "";
+  position: absolute; inset: 0;
+  z-index: -1;
+  opacity: .5;
+  background-image: radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 85%);
+  mask-image: linear-gradient(180deg, #000, transparent 85%);
+}
+/* Solo padding vertical: el horizontal lo pone .container */
+.hero-inner { padding-top: clamp(2rem, 6vw, 5rem); padding-bottom: clamp(2.5rem, 6vw, 4.5rem); }
+.hero .eyebrow { color: var(--gold); }
+.hero-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2.1rem, 1.2rem + 4.2vw, 4.25rem);
+  line-height: 1.02;
+  letter-spacing: -.03em;
+  margin: .75rem 0 1rem;
+}
+.hero-title em { font-style: normal; color: var(--gold); }
+.hero-lead { color: rgba(255, 255, 255, .74); font-size: clamp(1rem, .95rem + .3vw, 1.15rem); max-width: 34rem; }
+.hero-ctas { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.75rem; }
+.hero-trust {
+  display: flex; flex-wrap: wrap;
+  gap: .6rem 1.5rem;
+  margin-top: 2.25rem;
+  padding: 0;
+  list-style: none;
+  color: rgba(255, 255, 255, .78);
+  font-size: .88rem;
+}
+.hero-trust li { display: flex; align-items: center; gap: .5rem; }
+.hero-trust svg { width: 18px; height: 18px; color: var(--gold); flex: none; }
+
+.hero-art { position: relative; display: grid; place-items: center; }
+.hero-art::before { /* halo dorado */
+  content: "";
+  position: absolute;
+  width: 78%; aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(212, 162, 76, .35), rgba(212, 162, 76, 0) 65%);
+  filter: blur(8px);
+  animation: halo 6s ease-in-out infinite;
+}
+.hero-art::after { /* anillo */
+  content: "";
+  position: absolute;
+  width: 70%; aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid rgba(212, 162, 76, .35);
+}
+.hero-art img {
+  position: relative;
+  width: min(100%, 420px);
+  height: auto;
+  filter: invert(1) contrast(1.1);
+  mix-blend-mode: screen;
+  animation: float 7s ease-in-out infinite;
+}
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+@keyframes halo { 0%, 100% { opacity: .8; transform: scale(1); } 50% { opacity: 1; transform: scale(1.06); } }
+@media (max-width: 991.98px) {
+  .hero-art { max-width: 220px; margin: 0 auto; }
+}
+@media (max-width: 575.98px) {
+  .hero-art { max-width: 150px; }
+  .hero-ctas .btn { flex: 1 1 100%; }
+}
+
+/* =====================================================================
+   CATÁLOGO
+   ===================================================================== */
+.catalog-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
+.catalog-head h2 { margin: 0; font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem); }
+
+.chips {
+  display: flex;
+  gap: .5rem;
+  overflow-x: auto;
+  padding-bottom: .35rem;
+  margin-bottom: 1.25rem;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: .5rem 1rem;
+  font-size: .88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: all .18s ease;
+}
+.chip:hover { border-color: var(--ink); }
+.chip.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+/* Sidebar de filtros: tarjeta fija en desktop, offcanvas en móvil/tablet */
+.filters-card { padding: 1.5rem; }
+@media (min-width: 992px) {
+  .filters-sticky { position: sticky; top: calc(var(--nav-h) + 1rem); }
+  .filters .offcanvas-body { display: block !important; }
+}
+@media (max-width: 991.98px) {
+  .filters.offcanvas-lg { width: min(360px, 88vw); }
+  .filters-card { border: none; box-shadow: none; border-radius: 0; padding: 0; }
+}
+.filters-title { font-size: .78rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin-bottom: 1.25rem; }
+.search-field { position: relative; }
+.search-field svg { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--muted); pointer-events: none; }
+.search-field .form-control { padding-left: 2.5rem; border-radius: 999px; }
+
+.btn-filters-toggle { display: inline-flex; align-items: center; gap: .5rem; }
+.btn-filters-toggle svg { width: 18px; height: 18px; }
+
+#catalogo-grid { transition: opacity .2s ease; min-height: 200px; }
+#catalogo-grid[aria-busy="true"] { opacity: .45; pointer-events: none; }
+.result-count { color: var(--muted); font-size: .9rem; margin-bottom: 1rem; }
+
+/* Tarjeta de producto */
+.product-card {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s ease;
+  animation: card-in .45s var(--ease) both;
+}
+@keyframes card-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (hover: hover) {
+  .product-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); border-color: transparent; }
+  .product-card:hover .product-media img { transform: scale(1.06); }
+}
+.product-media {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.product-media img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease); }
+.product-placeholder {
+  width: 100%; height: 100%;
+  display: grid; place-items: center;
+  background: linear-gradient(145deg, #f3efe9, #e9e3d9);
+}
+.product-placeholder img { width: 45%; height: auto; opacity: .18; mix-blend-mode: multiply; transform: none !important; }
+.product-flags { position: absolute; top: .7rem; left: .7rem; display: flex; flex-direction: column; gap: .35rem; z-index: 2; }
+.flag { font-size: .7rem; font-weight: 700; letter-spacing: .04em; padding: .3rem .6rem; border-radius: 999px; }
+.flag-soldout { background: var(--ink); color: #fff; }
+.flag-low { background: var(--gold); color: var(--ink); }
+.product-card.is-soldout .product-media img { filter: grayscale(.8); opacity: .7; }
+
+.product-body { padding: 1rem 1rem 1.1rem; display: flex; flex-direction: column; gap: .35rem; flex: 1; }
+.product-meta { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.product-name {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.product-name a { color: inherit; text-decoration: none; }
+.product-name a::after { content: ""; position: absolute; inset: 0; z-index: 1; } /* toda la tarjeta lleva al detalle */
+.product-rating { font-size: .82rem; display: flex; align-items: center; gap: .3rem; }
+.product-foot { margin-top: auto; padding-top: .5rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.product-price { font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; letter-spacing: -.01em; }
+.product-card .btn-agregar-carrito { position: relative; z-index: 2; flex: none; display: inline-flex; align-items: center; gap: .4rem; }
+.product-card .btn-agregar-carrito svg { width: 18px; height: 18px; }
+.btn-agregar-carrito.is-added { animation: added .7s var(--ease); }
+@keyframes added {
+  0% { transform: scale(1); }
+  30% { transform: scale(.92); background: var(--gold); border-color: var(--gold); color: var(--ink); }
+  100% { transform: scale(1); }
+}
+
+/* Móvil: 2 columnas compactas */
+@media (max-width: 575.98px) {
+  .product-body { padding: .75rem .75rem .85rem; }
+  .product-name { font-size: .9rem; }
+  .product-price { font-size: 1rem; }
+  .product-foot { flex-direction: column; align-items: stretch; }
+  .product-card .btn-agregar-carrito { justify-content: center; --bs-btn-padding-y: .45rem; }
+  .product-flags { top: .5rem; left: .5rem; }
+  .flag { font-size: .62rem; }
+}
+@media (max-width: 359.98px) { /* móviles muy pequeños */
+  .product-card .btn-agregar-carrito .lbl { display: none; }
+}
+
+/* Estado vacío */
+.empty-state { text-align: center; padding: clamp(2.5rem, 6vw, 4rem) 1.5rem; }
+.empty-state .empty-icon {
+  width: 72px; height: 72px; margin: 0 auto 1rem;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--gold-soft);
+  color: var(--gold-text);
+}
+.empty-state .empty-icon svg { width: 32px; height: 32px; }
+.empty-state p { color: var(--muted); max-width: 26rem; margin: .5rem auto 1.25rem; }
+
+/* =====================================================================
+   DETALLE DE PRODUCTO
+   ===================================================================== */
+.crumbs { font-size: .85rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: 1.25rem 0 1.5rem; }
+.crumbs a { color: var(--muted); text-decoration: none; }
+.crumbs a:hover { color: var(--ink); }
+.crumbs span[aria-current] { color: var(--ink); font-weight: 600; }
+
+.pdp-media {
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.pdp-media img { width: 100%; height: 100%; object-fit: cover; }
+.pdp-media .product-placeholder img { width: 38%; height: auto; }
+@media (min-width: 992px) { .pdp-sticky { position: sticky; top: calc(var(--nav-h) + 1rem); } }
+.pdp-title { font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.5rem); line-height: 1.1; margin: .4rem 0 .5rem; }
+.pdp-sku { color: var(--muted); font-size: .85rem; }
+.pdp-price { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.3rem); letter-spacing: -.02em; }
+.pdp-price-note { color: var(--muted); font-size: .85rem; }
+.pdp-desc { color: #3a3732; line-height: 1.7; }
+.qty-group { width: 140px; flex: none; }
+.qty-group .form-control { font-weight: 700; }
+.pdp-buy { display: flex; gap: .75rem; flex-wrap: wrap; }
+.pdp-buy .btn-agregar-carrito { flex: 1 1 200px; }
+@media (max-width: 575.98px) { .pdp-buy .qty-group { width: 100%; } }
+
+.perks { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; gap: .75rem; }
+@media (min-width: 576px) { .perks { grid-template-columns: repeat(3, 1fr); } }
+.perks li { display: flex; gap: .65rem; align-items: flex-start; padding: .9rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font-size: .85rem; line-height: 1.35; }
+.perks svg { width: 22px; height: 22px; color: var(--gold-text); flex: none; }
+.perks b { display: block; font-size: .88rem; }
+.perks span { color: var(--muted); }
+/* 992–1199px: la columna de info es angosta; icono arriba del texto para que las 3 quepan sin apretarse */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .perks li { flex-direction: column; gap: .4rem; }
+}
+
+.review-item { padding: 1.1rem 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.review-item + .review-item { margin-top: .75rem; }
+.review-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; font-weight: 700; font-family: var(--font-display); flex: none; }
+
+/* Selector de estrellas (reseñas) */
+.star-input { display: inline-flex; flex-direction: row-reverse; gap: .15rem; }
+.star-input input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.star-input label { font-size: 1.9rem; line-height: 1; color: #d8d1c6; cursor: pointer; transition: color .15s ease, transform .15s ease; padding: 0 .1rem; }
+.star-input label:hover, .star-input label:hover ~ label, .star-input input:checked ~ label { color: var(--gold); }
+.star-input label:hover { transform: scale(1.12); }
+.star-input input:focus-visible + label { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+
+/* =====================================================================
+   CARRITO (la tabla se convierte en tarjetas en móvil; carrito.js usa tr[data-producto-id])
+   ===================================================================== */
+.cart-table { margin: 0; }
+.cart-table td, .cart-table th { padding: 1rem .75rem; }
+.cart-thumb { width: 72px; height: 72px; object-fit: cover; border-radius: var(--radius-sm); background: var(--surface-2); flex: none; }
+.cart-thumb-empty { display: grid; place-items: center; }
+.cart-thumb-empty img { width: 55%; opacity: .2; mix-blend-mode: multiply; }
+.cart-name { font-weight: 600; }
+.cart-qty { width: 130px; }
+@media (max-width: 767.98px) {
+  .cart-table thead { display: none; }
+  .cart-table, .cart-table tbody { display: block; }
+  .cart-table tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "prod prod" "qty sub" "unit del";
+    gap: .5rem 1rem;
+    padding: 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .cart-table td { padding: 0; border: none; }
+  .cart-table td:nth-child(1) { grid-area: prod; }
+  .cart-table td:nth-child(2) { grid-area: unit; text-align: left !important; color: var(--muted); font-size: .85rem; align-self: center; }
+  .cart-table td:nth-child(2)::after { content: " c/u"; }
+  .cart-table td:nth-child(3) { grid-area: qty; }
+  .cart-table td:nth-child(4) { grid-area: sub; align-self: center; font-size: 1.05rem; }
+  .cart-table td:nth-child(5) { grid-area: del; }
+  .cart-thumb { width: 64px; height: 64px; }
+}
+.summary-card { padding: 1.5rem; }
+@media (min-width: 992px) { .summary-sticky { position: sticky; top: calc(var(--nav-h) + 1rem); } }
+.summary-row { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem 0; }
+.summary-total { font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; border-top: 1px solid var(--line); margin-top: .5rem; padding-top: .9rem; }
+.secure-note { display: flex; gap: .5rem; align-items: center; justify-content: center; color: var(--muted); font-size: .8rem; margin-top: .9rem; }
+.secure-note svg { width: 16px; height: 16px; }
+
+/* Checkout: direcciones como tarjetas seleccionables */
+.address-option { position: relative; padding: 1rem 1rem 1rem 2.75rem !important; border-radius: var(--radius) !important; background: var(--surface); transition: border-color .15s ease, box-shadow .15s ease; cursor: pointer; }
+.address-option .form-check-input { margin-left: -1.75rem; margin-top: .2rem; }
+.address-option:has(input:checked) { border-color: var(--ink) !important; box-shadow: 0 0 0 1px var(--ink); }
+.address-option label { cursor: pointer; width: 100%; }
+details.add-address summary { list-style: none; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: .4rem; color: var(--ink); }
+details.add-address summary::-webkit-details-marker { display: none; }
+details.add-address[open] summary { margin-bottom: .5rem; }
+
+/* Pasos del checkout */
+.steps { display: flex; gap: .5rem; align-items: center; margin-bottom: 1.5rem; font-size: .82rem; font-weight: 600; color: var(--muted); flex-wrap: wrap; }
+.steps .step { display: inline-flex; align-items: center; gap: .4rem; }
+.steps .dot { width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); background: var(--surface); font-size: .75rem; }
+.steps .step.done .dot { background: var(--ink); border-color: var(--ink); color: #fff; }
+.steps .step.current { color: var(--ink); }
+.steps .step.current .dot { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+.steps .bar { width: 1.5rem; height: 1px; background: var(--line); }
+
+/* =====================================================================
+   AUTENTICACIÓN
+   ===================================================================== */
+.auth-wrap { display: grid; place-items: center; padding: clamp(1.5rem, 4vw, 3rem) 0; }
+.auth-card { width: 100%; max-width: 980px; display: grid; overflow: hidden; }
+@media (min-width: 992px) { .auth-card { grid-template-columns: 1fr 1.1fr; } }
+.auth-aside {
+  position: relative;
+  background:
+    radial-gradient(70% 60% at 50% 35%, rgba(212, 162, 76, .28), transparent 65%),
+    var(--ink);
+  color: #fff;
+  padding: 3rem 2.5rem;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  min-height: 100%;
+}
+.auth-aside img { width: 62%; max-width: 260px; margin: 0 auto auto; filter: invert(1) contrast(1.1); mix-blend-mode: screen; }
+.auth-aside h2 { font-size: 1.6rem; margin-top: 2rem; }
+.auth-aside p { color: rgba(255,255,255,.72); margin: 0; }
+.auth-body { padding: clamp(1.5rem, 4vw, 3rem); }
+.auth-body h1 { font-size: clamp(1.5rem, 1.3rem + .8vw, 2rem); margin-bottom: .35rem; }
+.auth-body .lead-sm { color: var(--muted); margin-bottom: 1.75rem; }
+
+/* Confirmación de compra */
+.success-badge {
+  width: 84px; height: 84px; margin: 0 auto 1.25rem;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--gold-soft);
+  color: var(--gold-text);
+  animation: badge-pop .5s var(--ease);
+}
+.success-badge svg { width: 40px; height: 40px; }
+
+/* =====================================================================
+   FOOTER
+   ===================================================================== */
+.site-footer { background: var(--ink); color: rgba(255, 255, 255, .7); font-size: .9rem; margin-top: 2rem; }
+.site-footer .footer-top { padding-top: clamp(2.5rem, 5vw, 3.5rem); padding-bottom: 2rem; }
+.site-footer h3 { color: #fff; font-size: .78rem; letter-spacing: .18em; text-transform: uppercase; margin-bottom: 1rem; }
+.site-footer a { color: rgba(255, 255, 255, .78); text-decoration: none; }
+.site-footer a:hover { color: var(--gold); }
+.site-footer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .55rem; }
+.footer-brand { display: flex; align-items: center; gap: .6rem; color: #fff; margin-bottom: 1rem; }
+.footer-brand img { width: 44px; height: auto; filter: invert(1) contrast(1.15); mix-blend-mode: screen; }
+.pay-chips { display: flex; flex-wrap: wrap; gap: .45rem; }
+.pay-chip { border: 1px solid rgba(255, 255, 255, .16); border-radius: 999px; padding: .3rem .75rem; font-size: .78rem; color: rgba(255, 255, 255, .85); }
+.footer-bottom { border-top: 1px solid rgba(255, 255, 255, .08); padding-top: 1.1rem; padding-bottom: 1.1rem; font-size: .8rem; }
+.footer-bottom .container { padding-right: 5.5rem; } /* no queda debajo del botón del chat */
+
+/* Toast */
+.toast { border-radius: var(--radius); box-shadow: var(--shadow-lg); }
+.toast.text-bg-success { background: var(--ink) !important; color: #fff !important; }
+.toast.text-bg-success .toast-body::before { content: "✓"; display: inline-grid; place-items: center; width: 1.3rem; height: 1.3rem; margin-right: .55rem; border-radius: 50%; background: var(--gold); color: var(--ink); font-weight: 800; font-size: .75rem; }
+
+/* Chat flotante: anillo dorado sutil para que destaque sobre el footer negro */
+.chat-asistente-toggle { box-shadow: 0 0 0 2px rgba(212, 162, 76, .7), 0 8px 24px rgba(0, 0, 0, .3) !important; }

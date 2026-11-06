@@ -1,58 +1,151 @@
 @model ECommerce.Web.Models.CatalogoIndexViewModel
 @{
-    ViewData["Title"] = "Catálogo";
+    ViewData["Title"] = "Tienda";
+    var f = Model.Filtro;
+    var sinFiltros = string.IsNullOrWhiteSpace(f.Busqueda) && !f.CategoriaId.HasValue && !f.MarcaId.HasValue
+                     && !f.PrecioMin.HasValue && !f.PrecioMax.HasValue && f.Page <= 1;
+    var autenticado = User.Identity?.IsAuthenticated == true;
 }
 
-<div class="row">
-    <aside class="col-md-3 mb-4">
-        <form method="get" asp-controller="Catalogo" asp-action="Index" id="filtro-form">
-            <h2 class="h6 text-uppercase text-muted mb-3">Filtros</h2>
-
-            <div class="mb-3">
-                <label for="filtro-busqueda" class="form-label">Buscar</label>
-                <input type="text" class="form-control" id="filtro-busqueda" name="Busqueda"
-                       value="@Model.Filtro.Busqueda" placeholder="Nombre o SKU..." autocomplete="off" />
-            </div>
-
-            <div class="mb-3">
-                <label for="filtro-categoria" class="form-label">Categoría</label>
-                <select class="form-select" id="filtro-categoria" name="CategoriaId">
-                    <option value="">Todas</option>
-                    @foreach (var c in Model.Categorias)
-                    {
-                        <option value="@c.Id" selected="@(Model.Filtro.CategoriaId == c.Id)">@c.Nombre</option>
-                    }
-                </select>
-            </div>
-
-            <div class="mb-3">
-                <label for="filtro-marca" class="form-label">Marca</label>
-                <select class="form-select" id="filtro-marca" name="MarcaId">
-                    <option value="">Todas</option>
-                    @foreach (var m in Model.Marcas)
-                    {
-                        <option value="@m.Id" selected="@(Model.Filtro.MarcaId == m.Id)">@m.Nombre</option>
-                    }
-                </select>
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label">Precio</label>
-                <div class="d-flex gap-2">
-                    <input type="number" min="0" step="1000" class="form-control" id="filtro-precio-min"
-                           name="PrecioMin" value="@Model.Filtro.PrecioMin" placeholder="Mín." />
-                    <input type="number" min="0" step="1000" class="form-control" id="filtro-precio-max"
-                           name="PrecioMax" value="@Model.Filtro.PrecioMax" placeholder="Máx." />
+@* El hero solo aparece al entrar a la tienda sin filtros; con un enlace filtrado se va directo a los productos. *@
+@section Hero {
+    @if (sinFiltros)
+    {
+        <section class="hero" aria-labelledby="hero-titulo">
+            <div class="container hero-inner">
+                <div class="row align-items-center g-4 flex-column-reverse flex-lg-row">
+                    <div class="col-lg-7">
+                        <span class="eyebrow">Meraki · Hecho con alma</span>
+                        <h1 class="hero-title" id="hero-titulo">Viste tu <em>esencia</em>.<br />Destaca sin decir nada.</h1>
+                        <p class="hero-lead">Gorras, camisetas y prendas con actitud urbana. Elige tu estilo, paga seguro y recíbelo en la puerta de tu casa.</p>
+                        <div class="hero-ctas">
+                            <a href="#catalogo" class="btn btn-gold btn-lg">Explorar la colección</a>
+                            @if (autenticado)
+                            {
+                                <a asp-controller="Pedidos" asp-action="Index" class="btn btn-ghost-light btn-lg">Mis pedidos</a>
+                            }
+                            else
+                            {
+                                <a asp-controller="Cuenta" asp-action="Registro" class="btn btn-ghost-light btn-lg">Crear mi cuenta</a>
+                            }
+                        </div>
+                        <ul class="hero-trust">
+                            <li>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                Pago seguro con Wompi
+                            </li>
+                            <li>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                                Tarjeta, PSE y Nequi
+                            </li>
+                            <li>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                                Derecho de retracto
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="hero-art">
+                            <img src="~/img/logo-meraki-icono.png" alt="" width="420" height="420" />
+                        </div>
+                    </div>
                 </div>
             </div>
+        </section>
+    }
+}
 
-            <button type="submit" class="btn btn-primary w-100">Filtrar</button>
-        </form>
-    </aside>
+<div id="catalogo" class="pt-3 pt-lg-4">
+    <div class="catalog-head">
+        <div>
+            <span class="eyebrow">Colección</span>
+            <h2>Encuentra tu estilo</h2>
+        </div>
+        <button class="btn btn-outline-primary btn-filters-toggle d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#filtros" aria-controls="filtros">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+            Filtros
+        </button>
+    </div>
 
-    <div class="col-md-9">
-        <div id="catalogo-grid">
-            @await Html.PartialAsync("_CatalogoGrid", new ECommerce.Web.Models.CatalogoGridViewModel { Filtro = Model.Filtro, Resultado = Model.Resultado })
+    @if (Model.Categorias.Count > 0)
+    {
+        <div class="chips" role="group" aria-label="Filtrar por categoría" id="chips-categoria">
+            <button type="button" class="chip @(f.CategoriaId.HasValue ? "" : "active")" data-categoria="" aria-pressed="@(f.CategoriaId.HasValue ? "false" : "true")">Todo</button>
+            @foreach (var c in Model.Categorias)
+            {
+                var activa = f.CategoriaId == c.Id;
+                <button type="button" class="chip @(activa ? "active" : "")" data-categoria="@c.Id" aria-pressed="@(activa ? "true" : "false")">@c.Nombre</button>
+            }
+        </div>
+    }
+
+    <div class="row g-4">
+        <aside class="col-lg-3">
+            <div class="filters offcanvas-lg offcanvas-start" tabindex="-1" id="filtros" aria-labelledby="filtros-titulo">
+                <div class="offcanvas-header border-bottom">
+                    <h2 class="h5 mb-0" id="filtros-titulo">Filtros</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#filtros" aria-label="Cerrar filtros"></button>
+                </div>
+                <div class="offcanvas-body">
+                    <div class="filters-sticky w-100">
+                        <form method="get" asp-controller="Catalogo" asp-action="Index" id="filtro-form" class="surface filters-card">
+                            <h2 class="filters-title d-none d-lg-block">Filtrar productos</h2>
+
+                            <div class="mb-3">
+                                <label for="filtro-busqueda" class="form-label">Buscar</label>
+                                <div class="search-field">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                                    <input type="search" class="form-control" id="filtro-busqueda" name="Busqueda"
+                                           value="@f.Busqueda" placeholder="Nombre o SKU..." autocomplete="off" />
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="filtro-categoria" class="form-label">Categoría</label>
+                                <select class="form-select" id="filtro-categoria" name="CategoriaId">
+                                    <option value="">Todas</option>
+                                    @foreach (var c in Model.Categorias)
+                                    {
+                                        <option value="@c.Id" selected="@(f.CategoriaId == c.Id)">@c.Nombre</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="filtro-marca" class="form-label">Marca</label>
+                                <select class="form-select" id="filtro-marca" name="MarcaId">
+                                    <option value="">Todas</option>
+                                    @foreach (var m in Model.Marcas)
+                                    {
+                                        <option value="@m.Id" selected="@(f.MarcaId == m.Id)">@m.Nombre</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="mb-4">
+                                <span class="form-label d-block">Precio (COP)</span>
+                                <div class="d-flex gap-2">
+                                    <input type="number" min="0" step="1000" inputmode="numeric" class="form-control" id="filtro-precio-min"
+                                           name="PrecioMin" value="@f.PrecioMin" placeholder="Mín." aria-label="Precio mínimo" />
+                                    <input type="number" min="0" step="1000" inputmode="numeric" class="form-control" id="filtro-precio-max"
+                                           name="PrecioMax" value="@f.PrecioMax" placeholder="Máx." aria-label="Precio máximo" />
+                                </div>
+                            </div>
+
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary" data-bs-dismiss="offcanvas" data-bs-target="#filtros">Ver resultados</button>
+                                <a asp-controller="Catalogo" asp-action="Index" class="btn btn-link btn-sm text-body-secondary" id="filtro-limpiar">Limpiar filtros</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <div class="col-lg-9">
+            <div id="catalogo-grid" aria-live="polite">
+                @await Html.PartialAsync("_CatalogoGrid", new ECommerce.Web.Models.CatalogoGridViewModel { Filtro = Model.Filtro, Resultado = Model.Resultado })
+            </div>
         </div>
     </div>
 </div>

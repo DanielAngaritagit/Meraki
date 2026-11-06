@@ -66,9 +66,13 @@
     // --- UI: badge y toast ---
 
     function actualizarBadge(cantidad) {
-        if (!badge) return;
-        badge.textContent = cantidad;
-        badge.style.display = cantidad > 0 ? 'inline-block' : 'none';
+        // El navbar tiene un contador en desktop (#carrito-contador) y otro junto al botón de menú en móvil.
+        var badges = Array.prototype.slice.call(document.querySelectorAll('.carrito-contador-espejo'));
+        if (badge) badges.push(badge);
+        badges.forEach(function (b) {
+            b.textContent = cantidad > 99 ? '99+' : cantidad;
+            b.style.display = cantidad > 0 ? 'inline-block' : 'none';
+        });
     }
 
     function mostrarToast(mensaje) {
@@ -169,6 +173,12 @@
             }
 
             window.agregarAlCarrito(productoId, cantidad);
+
+            // Feedback visual inmediato en el propio botón (además del toast)
+            boton.classList.remove('is-added');
+            void boton.offsetWidth; // reinicia la animación si se pulsa varias veces seguidas
+            boton.classList.add('is-added');
+            setTimeout(function () { boton.classList.remove('is-added'); }, 700);
         });
 
         // +/- de la página de detalle de producto

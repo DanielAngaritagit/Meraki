@@ -1,13 +1,24 @@
 ﻿@using System.Security.Claims
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var controlador = ViewContext.RouteData.Values["controller"]?.ToString();
+    string Activo(string c) => string.Equals(controlador, c, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    var nombreUsuario = User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "";
+    var inicial = string.IsNullOrWhiteSpace(nombreUsuario) ? "M" : nombreUsuario.Trim()[0].ToString().ToUpperInvariant();
+}
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#121212" />
+    <meta name="description" content="Meraki Shop — ropa y accesorios con actitud urbana. Compra segura con Wompi: tarjeta, PSE y Nequi." />
     <meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
     <title>@ViewData["Title"] - Meraki Shop</title>
     <link rel="icon" type="image/x-icon" href="~/favicon.ico" asp-append-version="true" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" />
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -15,59 +26,85 @@
     <link rel="stylesheet" href="~/ECommerce.Web.styles.css" asp-append-version="true" />
 </head>
 <body data-authenticated="@(User.Identity?.IsAuthenticated == true ? "true" : "false")">
-    <header>
-        <nav class="navbar navbar-expand-lg navbar-toggleable-lg navbar-meraki box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Catalogo" asp-action="Index">
-                    <img src="~/img/logo-meraki-icono.png" alt="Meraki Shop" class="navbar-brand-logo" />
+    <a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 btn btn-gold" style="z-index:2000" href="#contenido">Saltar al contenido</a>
+
+    <div class="announce-bar">
+        <span><strong>Pago 100% seguro</strong> con Wompi</span>
+        <span class="d-none d-md-inline"><span class="sep">|</span>Tarjeta, PSE y Nequi</span>
+        <span class="d-none d-lg-inline"><span class="sep">|</span>Derecho de retracto garantizado</span>
+    </div>
+
+    <header class="site-header">
+        <nav class="navbar navbar-expand-lg navbar-meraki" aria-label="Navegación principal">
+            <div class="container">
+                <a class="navbar-brand" asp-area="" asp-controller="Catalogo" asp-action="Index" aria-label="Meraki Shop — inicio">
+                    <img src="~/img/logo-meraki-icono.png" alt="" class="brand-mark" width="40" height="40" />
+                    <span class="brand-word"><b>MERAKI</b><small>SHOP</small></span>
                 </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+
+                <a class="nav-cart-mobile nav-icon-btn d-lg-none" asp-controller="Carrito" asp-action="Index" aria-label="Ver carrito">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+                    <span class="cart-badge carrito-contador-espejo" style="display:none;">0</span>
+                </a>
+
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar-principal" aria-controls="navbar-principal"
                         aria-expanded="false" aria-label="Abrir o cerrar el menú">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-lg-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+
+                <div class="collapse navbar-collapse" id="navbar-principal">
+                    <ul class="navbar-nav nav-main me-auto">
                         <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Catalogo" asp-action="Index">Catálogo</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Privacy">Privacidad</a>
-                        </li>
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link fw-semibold" asp-controller="AdminProductos" asp-action="Index">Panel Admin</a>
-                            </li>
-                        }
-                    </ul>
-                    <ul class="navbar-nav align-items-lg-center gap-lg-2">
-                        <li class="nav-item">
-                            <a class="nav-link position-relative" asp-controller="Carrito" asp-action="Index">
-                                Carrito
-                                <span id="carrito-contador" class="badge rounded-pill text-bg-primary" style="display:none;">0</span>
-                            </a>
+                            <a class="nav-link @Activo("Catalogo")" asp-area="" asp-controller="Catalogo" asp-action="Index">Tienda</a>
                         </li>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link" asp-controller="Pedidos" asp-action="Index">Mis pedidos</a>
+                                <a class="nav-link @Activo("Pedidos")" asp-controller="Pedidos" asp-action="Index">Mis pedidos</a>
                             </li>
-                            <li class="nav-item">
-                                <span class="nav-link">Hola, @(User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity!.Name)</span>
+                        }
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item ms-lg-2">
+                                <a class="nav-link nav-admin-pill" asp-controller="AdminProductos" asp-action="Index">Panel admin</a>
                             </li>
-                            <li class="nav-item">
-                                <form asp-controller="Cuenta" asp-action="Logout" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-link nav-link p-0 border-0">Cerrar sesión</button>
-                                </form>
+                        }
+                    </ul>
+
+                    <ul class="navbar-nav nav-actions align-items-lg-center gap-lg-1">
+                        <li class="nav-item d-none d-lg-block">
+                            <a class="nav-link nav-icon-btn @Activo("Carrito")" asp-controller="Carrito" asp-action="Index" aria-label="Ver carrito">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+                                <span>Carrito</span>
+                                <span id="carrito-contador" class="cart-badge" style="display:none;">0</span>
+                            </a>
+                        </li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <span class="user-avatar" aria-hidden="true">@inicial</span>
+                                    <span>Hola, @nombreUsuario</span>
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><a class="dropdown-item" asp-controller="Pedidos" asp-action="Index">Mis pedidos</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Carrito" asp-action="Index">Mi carrito</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <form asp-controller="Cuenta" asp-action="Logout" method="post">
+                                            <button type="submit" class="dropdown-item">Cerrar sesión</button>
+                                        </form>
+                                    </li>
+                                </ul>
                             </li>
                         }
                         else
                         {
                             <li class="nav-item">
-                                <a class="nav-link" asp-controller="Cuenta" asp-action="Login">Iniciar sesión</a>
+                                <a class="nav-link @Activo("Cuenta")" asp-controller="Cuenta" asp-action="Login">Ingresar</a>
                             </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Cuenta" asp-action="Registro">Registrarse</a>
+                            <li class="nav-item ms-lg-2">
+                                <a class="btn btn-gold btn-sm" asp-controller="Cuenta" asp-action="Registro">Crear cuenta</a>
                             </li>
                         }
                     </ul>
@@ -75,26 +112,62 @@
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+
+    @await RenderSectionAsync("Hero", required: false)
+
+    <div class="container page-main" id="contenido">
+        <main role="main" class="pb-3 pt-3">
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container d-flex flex-wrap gap-2 gap-sm-3 align-items-center">
-            <span>&copy; 2026 - Meraki Shop</span>
-            <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacidad</a>
-            <a asp-area="" asp-controller="Home" asp-action="Seguridad">Seguridad</a>
-            <a asp-area="" asp-controller="Home" asp-action="Terminos">Términos y condiciones</a>
+    <footer class="site-footer">
+        <div class="container footer-top">
+            <div class="row g-4">
+                <div class="col-12 col-md-6 col-lg-4">
+                    <div class="footer-brand">
+                        <img src="~/img/logo-meraki-icono.png" alt="" width="44" height="44" />
+                        <span class="brand-word"><b>MERAKI</b><small>SHOP</small></span>
+                    </div>
+                    <p class="mb-0" style="max-width:22rem;">Meraki: poner el alma en lo que haces. Prendas con actitud, pensadas para que vistas tu esencia.</p>
+                </div>
+                <div class="col-6 col-md-3 col-lg-2">
+                    <h3>Tienda</h3>
+                    <ul>
+                        <li><a asp-controller="Catalogo" asp-action="Index">Catálogo</a></li>
+                        <li><a asp-controller="Carrito" asp-action="Index">Carrito</a></li>
+                        <li><a asp-controller="Pedidos" asp-action="Index">Mis pedidos</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-3 col-lg-2">
+                    <h3>Legal</h3>
+                    <ul>
+                        <li><a asp-controller="Home" asp-action="Privacy">Privacidad</a></li>
+                        <li><a asp-controller="Home" asp-action="Seguridad">Seguridad</a></li>
+                        <li><a asp-controller="Home" asp-action="Terminos">Términos y condiciones</a></li>
+                    </ul>
+                </div>
+                <div class="col-12 col-lg-4">
+                    <h3>Pagos seguros</h3>
+                    <p class="mb-3">Procesados por Wompi. Nunca almacenamos los datos de tu tarjeta.</p>
+                    <div class="pay-chips">
+                        <span class="pay-chip">Tarjeta crédito/débito</span>
+                        <span class="pay-chip">PSE</span>
+                        <span class="pay-chip">Nequi</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <div class="container">&copy; @DateTime.Now.Year Meraki Shop. Todos los derechos reservados.</div>
         </div>
     </footer>
 
-    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index:1080;">
+    <div class="toast-container position-fixed bottom-0 start-50 translate-middle-x p-3" style="z-index:1080;">
         <div id="toast-carrito" class="toast align-items-center text-bg-success border-0" role="status" aria-live="polite" aria-atomic="true">
             <div class="d-flex">
                 <div class="toast-body" id="toast-carrito-mensaje">Agregado al carrito.</div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar"></button>
             </div>
         </div>
     </div>

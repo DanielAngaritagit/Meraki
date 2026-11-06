@@ -2,12 +2,18 @@
 @using System.Globalization
 @{
     var copFormat = CultureInfo.GetCultureInfo("es-CO");
+    var unidades = Model.Items.Sum(i => i.Cantidad);
 }
 
 @if (Model.Items.Count == 0)
 {
-    <div class="alert alert-secondary">
-        Tu carrito está vacío. <a asp-controller="Catalogo" asp-action="Index">Ir al catálogo</a>.
+    <div class="surface empty-state">
+        <div class="empty-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+        </div>
+        <h2 class="h5">Tu carrito está vacío</h2>
+        <p>Descubre la colección y encuentra la prenda que habla de ti.</p>
+        <a asp-controller="Catalogo" asp-action="Index" class="btn btn-primary">Ir a la tienda</a>
     </div>
 }
 else
@@ -19,65 +25,81 @@ else
         </div>
     }
 
-    <div class="table-responsive">
-        <table class="table align-middle">
-            <thead>
-                <tr>
-                    <th>Producto</th>
-                    <th class="text-end">Precio unitario</th>
-                    <th style="width:160px;">Cantidad</th>
-                    <th class="text-end">Subtotal</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model.Items)
-                {
-                    <tr data-producto-id="@item.ProductoId">
-                        <td>
-                            <div class="d-flex align-items-center gap-2">
-                                @if (!string.IsNullOrWhiteSpace(item.ImagenUrl))
-                                {
-                                    <img src="@item.ImagenUrl" alt="@item.Nombre" style="width:48px;height:48px;object-fit:cover;" class="rounded" />
-                                }
-                                <span>@item.Nombre</span>
-                            </div>
-                        </td>
-                        <td class="text-end">$@item.PrecioUnitarioConIVA.ToString("N0", copFormat)</td>
-                        <td>
-                            <div class="input-group input-group-sm">
-                                <button type="button" class="btn btn-outline-secondary btn-carrito-restar" data-producto-id="@item.ProductoId">−</button>
-                                <input type="number" class="form-control text-center input-carrito-cantidad"
-                                       data-producto-id="@item.ProductoId"
-                                       value="@item.Cantidad" min="1" max="@item.StockDisponible" />
-                                <button type="button" class="btn btn-outline-secondary btn-carrito-sumar" data-producto-id="@item.ProductoId">+</button>
-                            </div>
-                        </td>
-                        <td class="text-end fw-semibold">$@item.Subtotal.ToString("N0", copFormat)</td>
-                        <td class="text-end">
-                            <button type="button" class="btn btn-sm btn-link text-danger btn-carrito-eliminar" data-producto-id="@item.ProductoId">
-                                Eliminar
-                            </button>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="surface overflow-hidden">
+                <table class="table align-middle cart-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Producto</th>
+                            <th scope="col" class="text-end">Precio</th>
+                            <th scope="col">Cantidad</th>
+                            <th scope="col" class="text-end">Subtotal</th>
+                            <th scope="col"><span class="visually-hidden">Acciones</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr data-producto-id="@item.ProductoId">
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        @if (!string.IsNullOrWhiteSpace(item.ImagenUrl))
+                                        {
+                                            <img src="@item.ImagenUrl" alt="" class="cart-thumb" />
+                                        }
+                                        else
+                                        {
+                                            <span class="cart-thumb cart-thumb-empty"><img src="~/img/logo-meraki-icono.png" alt="" /></span>
+                                        }
+                                        <a asp-controller="Catalogo" asp-action="Detalle" asp-route-id="@item.ProductoId" class="cart-name text-decoration-none text-body">@item.Nombre</a>
+                                    </div>
+                                </td>
+                                <td class="text-end text-nowrap">$@item.PrecioUnitarioConIVA.ToString("N0", copFormat)</td>
+                                <td>
+                                    <div class="input-group input-group-sm cart-qty">
+                                        <button type="button" class="btn btn-outline-secondary btn-carrito-restar" data-producto-id="@item.ProductoId" aria-label="Quitar uno de @item.Nombre">−</button>
+                                        <input type="number" class="form-control text-center input-carrito-cantidad"
+                                               data-producto-id="@item.ProductoId" aria-label="Cantidad de @item.Nombre"
+                                               value="@item.Cantidad" min="1" max="@item.StockDisponible" />
+                                        <button type="button" class="btn btn-outline-secondary btn-carrito-sumar" data-producto-id="@item.ProductoId" aria-label="Agregar uno de @item.Nombre">+</button>
+                                    </div>
+                                </td>
+                                <td class="text-end fw-bold text-nowrap">$@item.Subtotal.ToString("N0", copFormat)</td>
+                                <td class="text-end">
+                                    <button type="button" class="btn btn-sm btn-link text-danger text-decoration-none btn-carrito-eliminar" data-producto-id="@item.ProductoId">
+                                        Eliminar
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <a asp-controller="Catalogo" asp-action="Index" class="d-inline-block mt-3 small">&larr; Seguir comprando</a>
+        </div>
 
-    <div class="row justify-content-end">
-        <div class="col-md-5 col-lg-4">
-            <div class="card bg-light border-0">
-                <div class="card-body">
-                    <p class="text-muted small mb-2">El costo de envío se calcula en el checkout.</p>
-                    <hr />
-                    <div class="d-flex justify-content-between fs-5 fw-bold mb-3">
-                        <span>Total</span>
-                        <span>$@Model.Total.ToString("N0", copFormat)</span>
-                    </div>
-                    <a asp-controller="Checkout" asp-action="Index" class="btn btn-primary w-100">
-                        Continuar al pago
-                    </a>
+        <div class="col-lg-4">
+            <div class="surface summary-card summary-sticky">
+                <h2 class="h5 mb-3">Resumen</h2>
+                <div class="summary-row">
+                    <span class="text-body-secondary">Productos (@unidades)</span>
+                    <span>$@Model.Total.ToString("N0", copFormat)</span>
+                </div>
+                <div class="summary-row">
+                    <span class="text-body-secondary">Envío</span>
+                    <span class="text-body-secondary">Se calcula al pagar</span>
+                </div>
+                <div class="summary-row summary-total">
+                    <span>Total</span>
+                    <span>$@Model.Total.ToString("N0", copFormat)</span>
+                </div>
+                <a asp-controller="Checkout" asp-action="Index" class="btn btn-primary btn-lg w-100 mt-3">
+                    Continuar al pago
+                </a>
+                <div class="secure-note">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    Pago seguro con Wompi
                 </div>
             </div>
         </div>

@@ -80,7 +80,31 @@
         if (!link) return;
         e.preventDefault();
         cargarGrid(link.getAttribute('href'));
+        var inicio = document.getElementById('catalogo');
+        if (inicio) inicio.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
+
+    // Chips de categoría: atajo visual sobre el <select> de categoría del sidebar.
+    var chips = document.getElementById('chips-categoria');
+
+    function marcarChipActivo() {
+        if (!chips) return;
+        chips.querySelectorAll('.chip').forEach(function (chip) {
+            var activo = (chip.getAttribute('data-categoria') || '') === (categoria.value || '');
+            chip.classList.toggle('active', activo);
+            chip.setAttribute('aria-pressed', activo ? 'true' : 'false');
+        });
+    }
+
+    if (chips) {
+        chips.addEventListener('click', function (e) {
+            var chip = e.target.closest('.chip');
+            if (!chip) return;
+            categoria.value = chip.getAttribute('data-categoria') || '';
+            categoria.dispatchEvent(new Event('change'));
+        });
+        categoria.addEventListener('change', marcarChipActivo);
+    }
 
     function sincronizarSidebarConQueryString(queryString) {
         var params = new URLSearchParams(queryString);
@@ -89,6 +113,7 @@
         marca.value = params.get('MarcaId') || '';
         precioMin.value = params.get('PrecioMin') || '';
         precioMax.value = params.get('PrecioMax') || '';
+        marcarChipActivo();
     }
 
     window.addEventListener('popstate', function () {

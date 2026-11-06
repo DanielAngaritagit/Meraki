@@ -6,9 +6,10 @@ namespace ECommerce.Web.Controllers;
 
 public class HomeController : Controller
 {
+    // La portada real es la tienda; /Home quedaba mostrando la página de bienvenida de la plantilla.
     public IActionResult Index()
     {
-        return View();
+        return RedirectToAction("Index", "Catalogo");
     }
 
     public IActionResult Privacy()
